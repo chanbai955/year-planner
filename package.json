@@ -1,0 +1,12 @@
+{
+  "name": "chanthiran-tracker",
+  "version": "1.0.0",
+  "description": "Chanthiran Leave and Activity Tracker",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
