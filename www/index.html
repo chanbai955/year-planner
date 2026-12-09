@@ -109,6 +109,508 @@
 
     <div id="fullPageOverlay" style="position:fixed; inset:0; z-index:9999; background:#f1f5f9; display:none; flex-direction:column; overflow-y:auto;">
         <div class="sticky-header">
+            <span style="font-weight:800; font-size: 0.9rem;">YEAR MASTER 2027</span>
+            <button class="btn-pro" onclick="closeFullPage()">✕ CLOSE</button>
+        </div>
+        <div id="yearMasterGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; padding:15px;"></div>
+    </div>
+
+    <div id="notifModal" class="modal">
+        <div class="modal-content" style="max-height: 80vh; overflow-y: auto;">
+            <h3 id="notifTitle" style="margin:0 0 15px 0; font-size:1.1rem; display:flex; align-items:center; gap:8px;">🔔 Month Events</h3>
+            <div id="notifBody"></div>
+            <button class="add-btn" onclick="document.getElementById('notifModal').style.display='none'" style="margin-top:15px; background:#0f172a;">Close</button>
+        </div>
+    </div>
+
+    <div id="summaryModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin:0 0 15px 0; font-size:1.2rem; display:flex; align-items:center; gap:8px;">📊 Usage Summary</h3>
+            <div id="summaryBody"></div>
+            <button class="add-btn" onclick="closeSummary()" style="margin-top:15px; background:#0f172a;">Close</button>
+        </div>
+    </div>
+
+    <div id="todoModal" class="modal">
+        <div class="modal-content">
+            <h3 id="todoDateTitle" style="margin:0 0 12px 0; font-size:1.1rem; color:var(--primary); border-bottom: 2px solid #f1f5f9; padding-bottom: 5px;">To-Do List</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                <input type="text" id="todo_inner_input" placeholder="Add task..." style="flex: 2; height: 42px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; min-width: 0;">
+                <div class="clock-row">
+                    <span>🕒</span>
+                    <select id="clock_h" class="clock-select"></select>
+                    <span>:</span>
+                    <select id="clock_m" class="clock-select"></select>
+                </div>
+            </div>
+            <button class="add-btn" onclick="saveTodoFromModal()" style="margin-bottom: 15px;">Add Task</button>
+            <div id="todoListContainer" style="max-height: 200px; overflow-y: auto;"></div>
+            <button class="btn-pro" onclick="closeTodo()" style="width: 100%; color: #64748b; background: #f1f5f9; margin-top:10px;">Close</button>
+        </div>
+    </div>
+
+    <div class="sticky-header">
+        <div class="header-left" onclick="showSummary()">
+            <div class="datetime-stack">
+                <div id="liveTime">00:00:00</div>
+                <div class="date-icon-box">
+                    <span id="liveDay" style="font-size: 7px; color: #6366f1; margin-bottom: 1px;">JAN</span>
+                    <span id="liveDate">01</span>
+                </div>
+            </div>
+            <div class="header-name">CHANTHIRAN</div>
+        </div>
+        <div class="header-controls">
+            <button id="mainBellBtn" class="bell-btn" onclick="showMonthNotifs()">
+                <span id="bellEmoji">🔔</span>
+                <div id="bellBadge" class="bell-badge"></div>
+            </button>
+            <div class="zoom-group">
+                <button class="btn-pro" onclick="adjustZoom(-0.1)">-</button>
+                <div class="zoom-val" id="zoomText">100%</div>
+                <button class="btn-pro" onclick="adjustZoom(0.1)">+</button>
+            </div>
+            <button class="btn-pro" onclick="resetZoom()">Reset</button>
+            <button class="btn-pro btn-save" id="saveDataButton">Save</button>
+        </div>
+    </div>
+
+    <div class="zoom-area" id="mainPinchArea">
+        <div class="container">
+            <div class="glass-card">
+                <div class="input-row">
+                    <div class="field-box">
+                        <input type="date" id="start_input" required>
+                        <label>Start Date</label>
+                    </div>
+                    <div class="field-box">
+                        <input type="date" id="end_input" required>
+                        <label>End Date</label>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:10px; margin-bottom:5px;">
+                    <input type="text" id="reason_input" placeholder="Reason">
+                    <button class="add-btn" onclick="logLeisure()">Add Entry</button>
+                </div>
+                <div class="progress-header">
+                    <span>ANNUAL LEAVE</span>
+                    <span id="headerRightCount">0 / 35 Days</span>
+                </div>
+                <div class="progress-container">
+                    <div id="progressBarFill" class="progress-bar">
+                        <span id="barInsideText">0 Days</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <button class="btn-pro" style="color:black" onclick="changeMonth(-1)">◀</button>
+                        <b id="monthYear"></b>
+                        <button class="btn-pro" style="color:black" onclick="changeMonth(1)">▶</button>
+                    </div>
+                    <button class="btn-pro" style="color:var(--accent); border:1px solid" onclick="openYearMaster()">⤢ 2027</button>
+                </div>
+                <div id="leisureCalendar"></div>
+            </div>
+
+            <div class="glass-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <b style="font-size:0.9rem;">📋 ACTIVITY LOG</b>
+                    <button onclick="exportPDF()" class="btn-pro" style="background:#475569;">💾 PDF</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Dates</th><th>D</th><th>Reason</th><th style="text-align:right">Opt</th></tr></thead>
+                        <tbody id="historyBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DB_NAME = 'Chanthiran_Tracker_V43';
+        const STORE_NAME = 'data';
+        let db, leisureData = [], noteData = [], todoData = [], curDate = new Date(), today = new Date();
+        today.setHours(0,0,0,0);
+        let zoomLevel = 1.0;
+        let activeTodoDate = null;
+
+        const holidayMap = {
+            '2027-01-01': 'NY',
+            '2027-01-22': 'Tpusam',
+            '2027-02-01': 'FT',
+            '2027-02-06': 'CNY',
+            '2027-02-07': 'CNY',
+            '2027-02-08': 'CNY (H)',
+            '2027-02-24': 'NUZUL',
+            '2027-03-10': 'RAYA',
+            '2027-03-11': 'RAYA',
+            '2027-05-01': 'LABOUR',
+            '2027-05-17': 'R.HAJI',
+            '2027-05-20': 'WESAK',
+            '2027-06-06': 'AWAL M',
+            '2027-06-07': 'AGONG',
+            '2027-08-15': 'PROPHET',
+            '2027-08-16': 'PROPHET (H)',
+            '2027-08-31': 'MERDEKA',
+            '2027-09-16': 'M\'SIA',
+            '2027-10-28': 'Diwali',
+            '2027-12-25': 'XMAS'
+        };
+
+        const hSel = document.getElementById('clock_h'), mSel = document.getElementById('clock_m');
+        for(let i=0; i<24; i++) hSel.add(new Option(i.toString().padStart(2,'0'), i.toString().padStart(2,'0')));
+        for(let i=0; i<60; i+=5) mSel.add(new Option(i.toString().padStart(2,'0'), i.toString().padStart(2,'0')));
+
+        function startLiveHeader() {
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('liveTime').textContent = now.toLocaleTimeString('en-GB', { hour12: false });
+                document.getElementById('liveDate').textContent = String(now.getDate()).padStart(2, '0');
+                document.getElementById('liveDay').textContent = now.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase();
+            }, 1000);
+        }
+
+        // --- Pinch to Zoom ---
+        let initialDist = 0;
+        const mainArea = document.getElementById('mainPinchArea');
+        mainArea.addEventListener('touchstart', e => { 
+            if (e.touches.length === 2) initialDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); 
+        });
+        mainArea.addEventListener('touchmove', e => {
+            if (e.touches.length === 2 && initialDist > 0) {
+                const currentDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+                adjustZoom((currentDist - initialDist) / 300);
+                initialDist = currentDist;
+            }
+        });
+        mainArea.addEventListener('touchend', () => initialDist = 0);
+
+        async function init() {
+            db = await new Promise(res => {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = e => e.target.result.createObjectStore(STORE_NAME);
+                req.onsuccess = e => res(e.target.result);
+            });
+            startLiveHeader();
+            loadData();
+        }
+
+        function loadData() {
+            const tx = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get('user');
+            tx.onsuccess = e => {
+                const saved = e.target.result;
+                leisureData = saved ? saved.leisure : [];
+                noteData = saved ? saved.notes : [];
+                todoData = saved ? saved.todos : [];
+                refresh();
+            };
+        }
+
+        function refresh() { 
+            renderMonth(curDate.getFullYear(), curDate.getMonth(), document.getElementById('leisureCalendar')); 
+            renderHistory(); 
+            updateProgressBar(); 
+            updateBellStatus();
+        }
+
+        function updateBellStatus() {
+            const year = curDate.getFullYear(), month = curDate.getMonth(), todayISO = today.toLocaleDateString('en-CA');
+            const hasFuture = leisureData.some(l => l.start >= todayISO && new Date(l.start).getMonth() === month) || 
+                              noteData.some(n => n.date >= todayISO && new Date(n.date).getMonth() === month) || 
+                              todoData.some(t => t.date >= todayISO && new Date(t.date).getMonth() === month);
+            const badge = document.getElementById('bellBadge');
+            const bell = document.getElementById('bellEmoji');
+            if (hasFuture) {
+                badge.style.display = 'block';
+                bell.classList.add('shake-bell');
+            } else {
+                badge.style.display = 'none';
+                bell.classList.remove('shake-bell');
+            }
+        }
+
+        function showMonthNotifs() {
+            document.getElementById('bellEmoji').classList.remove('shake-bell');
+            const year = curDate.getFullYear(), month = curDate.getMonth(), monthName = new Date(year, month).toLocaleDateString('en-GB', {month:'long'}), todayISO = today.toLocaleDateString('en-CA');
+            document.getElementById('notifTitle').textContent = `🔔 Events: ${monthName} ${year}`;
+            let items = [];
+            Object.entries(holidayMap).forEach(([date, name]) => { const d = new Date(date); if(d.getFullYear() === year && d.getMonth() === month) items.push({ date, text: `🇲🇾 ${name}`, type: 'h' }); });
+            leisureData.forEach(l => { const d = new Date(l.start); if(d.getFullYear() === year && d.getMonth() === month) items.push({ date: l.start, text: `✈️ ${l.reason} (${l.totalDays}d)`, type: 'l' }); });
+            noteData.forEach(n => { const d = new Date(n.date); if(d.getFullYear() === year && d.getMonth() === month) items.push({ date: n.date, text: `📝 ${n.text}`, type: 'n' }); });
+            todoData.forEach(t => { const d = new Date(t.date); if(d.getFullYear() === year && d.getMonth() === month) items.push({ date: t.date, text: `✅ ${t.text}`, type: 't' }); });
+            items.sort((a,b) => a.date.localeCompare(b.date));
+            let html = items.length === 0 ? '<p style="text-align:center; color:#94a3b8;">No events.</p>' : '';
+            items.forEach(item => {
+                const isPast = item.date < todayISO;
+                html += `<div style="padding:10px; margin-bottom:8px; border-radius:8px; font-size:13px; background:#fff; border-left:4px solid ${item.type==='h'?'#ef4444':'var(--accent)'}; ${isPast?'opacity:0.6':''}">
+                            <b>${formatBritishShort(item.date)}</b>: ${item.text}
+                         </div>`;
+            });
+            document.getElementById('notifBody').innerHTML = html;
+            document.getElementById('notifModal').style.display = 'flex';
+        }
+
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const todayStr = new Date().toLocaleDateString('en-GB');
+
+            doc.setFontSize(18);
+            doc.text("CHANTHIRAN TRACKER REPORT", 14, 20);
+            doc.setFontSize(10);
+            doc.text(`Generated on: ${todayStr}`, 14, 28);
+
+            doc.setFontSize(14);
+            doc.text("1. Annual Leave Entries", 14, 40);
+            const leaveTable = leisureData.map(l => [`${formatBritishShort(l.start)} - ${formatBritishShort(l.end)}`, l.totalDays, l.reason]);
+            doc.autoTable({ head: [['Dates', 'Days', 'Reason']], body: leaveTable, startY: 45 });
+
+            let nextY = doc.lastAutoTable.finalY + 15;
+            doc.text("2. Events & Notes", 14, nextY);
+            const notesTable = noteData.map(n => [formatBritishShort(n.date), n.text]);
+            doc.autoTable({ head: [['Date', 'Note']], body: notesTable, startY: nextY + 5 });
+
+            nextY = doc.lastAutoTable.finalY + 15;
+            if (nextY > 250) { doc.addPage(); nextY = 20; }
+            doc.text("3. To-Do Tasks", 14, nextY);
+            const todoTable = todoData.sort((a,b) => a.date.localeCompare(b.date)).map(t => [formatBritishShort(t.date), t.time || '--:--', t.text]);
+            doc.autoTable({ head: [['Date', 'Time', 'Task']], body: todoTable, startY: nextY + 5 });
+
+            doc.save(`Chanthiran_Report_${todayStr.replace(/\//g, '-')}.pdf`);
+        }
+
+        function updateProgressBar() {
+            const used = leisureData.reduce((s, i) => s + (parseFloat(i.quotaDays) || 0), 0);
+            document.getElementById('progressBarFill').style.width = Math.min((used/35)*100, 100) + '%';
+            document.getElementById('headerRightCount').textContent = `${used} / 35 Days`;
+            document.getElementById('barInsideText').textContent = `${used} Days`;
+        }
+
+        function formatBritishShort(isoStr) { if (!isoStr) return ""; const d = new Date(isoStr); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; }
+
+        function renderMonth(y, m, container) {
+            const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate(), todayISO = today.toLocaleDateString('en-CA');
+            if (container.id === 'leisureCalendar') document.getElementById('monthYear').textContent = new Date(y, m).toLocaleDateString('en-GB', {month:'short', year:'numeric'});
+            let html = ['S','M','T','W','T','F','S'].map(d => `<div class="day-label">${d}</div>`).join('');
+            for (let i = 0; i < first; i++) html += `<div></div>`;
+            for (let d = 1; d <= last; d++) {
+                const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, h = holidayMap[iso], isT = iso === todayISO, isPast = iso < todayISO;
+                const leaves = leisureData.filter(l => iso >= l.start && iso <= l.end).map(l => `<div class="entry ${isPast?'expired-grey':''}" style="background:#1e293b;" onclick="event.stopPropagation(); editLeaveDirect(${leisureData.indexOf(l)})">${l.reason}</div>`).join('');
+                const notes = noteData.filter(n => n.date === iso).map(n => `<div class="entry ${isPast?'expired-grey':''}" style="background:#78350f; border-left:2px solid #f59e0b;" onclick="event.stopPropagation(); editNoteDirect(${noteData.indexOf(n)})">${n.text}</div>`).join('');
+                const hasTodo = todoData.some(t => t.date === iso);
+                html += `<div class="cal-cell" onclick="addNewNoteDirect('${iso}')" style="${isT?'border:2px solid var(--accent);':''}">
+                            <div class="day-num" onclick="event.stopPropagation(); openTodoModal('${iso}')">
+                                <span>${d}${hasTodo ? '<span class="todo-star">⭐</span>' : ''}</span>
+                                ${h?`<span style="color:#ef4444; font-size:7px;">🇲🇾 ${h}</span>`:''}
+                            </div>${leaves}${notes}</div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function openTodoModal(iso) { activeTodoDate = iso; document.getElementById('todoDateTitle').textContent = "To-Do: " + formatBritishShort(iso); renderTodoList(); document.getElementById('todoModal').style.display = 'flex'; }
+        function renderTodoList() {
+            const container = document.getElementById('todoListContainer'), dayTasks = todoData.filter(t => t.date === activeTodoDate).sort((a,b) => (a.time || '23:59').localeCompare(b.time || '23:59'));
+            container.innerHTML = dayTasks.length ? '' : '<p style="text-align:center;color:#94a3b8;font-size:12px;">Empty.</p>';
+            dayTasks.forEach(task => {
+                const div = document.createElement('div'); div.className = 'todo-item';
+                div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><b>${task.text}</b><div style="display:flex;gap:12px;"><span onclick="editTodo(${todoData.indexOf(task)})">✎</span><span onclick="delTodo(${todoData.indexOf(task)})" style="color:#ef4444;">✕</span></div></div><div>🕒 ${task.time || ''}</div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function saveTodoFromModal() {
+            const input = document.getElementById('todo_inner_input'), h = document.getElementById('clock_h').value, m = document.getElementById('clock_m').value;
+            if (input.value.trim()) { todoData.push({ date: activeTodoDate, text: input.value.trim(), time: `${h}:${m}` }); input.value = ""; refresh(); renderTodoList(); }
+        }
+
+        function logLeisure() {
+            const s = document.getElementById('start_input').value, e = document.getElementById('end_input').value, r = document.getElementById('reason_input').value || 'Leave';
+            if (!s || !e) return;
+            let q = 0, t = 0, cur = new Date(s), end = new Date(e);
+            while (cur <= end) { if (cur.getDay() !== 0 && cur.getDay() !== 6 && !holidayMap[cur.toISOString().split('T')[0]]) q++; t++; cur.setDate(cur.getDate() + 1); }
+            leisureData.push({ start: s, end: e, reason: r, quotaDays: q, totalDays: t }); refresh();
+        }
+
+        function renderHistory() {
+            const todayISO = today.toLocaleDateString('en-CA');
+            const items = [...leisureData.map((l, i) => ({ ...l, type: 'leave', oid: i })), ...noteData.map((n, i) => ({ start: n.date, end: n.date, reason: n.text, totalDays: '-', type: 'note', oid: i }))].sort((a,b) => new Date(a.start) - new Date(b.start));
+            document.getElementById('historyBody').innerHTML = items.map(item => {
+                const isPast = (item.end || item.start) < todayISO;
+                return `<tr class="${isPast ? 'finished-row' : ''}">
+                            <td>${formatBritishShort(item.start)}</td>
+                            <td>${item.totalDays}</td>
+                            <td><b>${item.reason}</b></td>
+                            <td style="text-align:right">
+                                <div class="action-icons">
+                                    <span onclick="${item.type==='leave'?'editLeaveDirect':'editNoteDirect'}(${item.oid})" style="cursor:pointer;">✎</span>
+                                    <span onclick="${item.type==='leave'?'delLeave':'delNote'}(${item.oid})" style="cursor:pointer;color:#ef4444;">✕</span>
+                                </div>
+                            </td>
+                        </tr>`;
+            }).join('');
+        }
+
+        function showSummary() {
+            const usedQuota = leisureData.reduce((s, i) => s + (parseFloat(i.quotaDays) || 0), 0);
+            const usedTotal = leisureData.reduce((s, i) => s + (parseFloat(i.totalDays) || 0), 0);
+            const todayISO = today.toLocaleDateString('en-CA');
+            const futureHolidays = Object.keys(holidayMap).filter(d => d >= todayISO).sort();
+            let nextD = futureHolidays[0], diff = nextD ? Math.ceil((new Date(nextD) - today) / (1000 * 60 * 60 * 24)) : 0;
+            
+            let html = `<div style="background:#fff1f2; padding:15px; border-radius:12px; margin-bottom:12px; border-left:5px solid #ef4444; display:flex; justify-content:space-between; align-items:center;">
+                            <div><div style="font-size:10px; font-weight:800; color:#ef4444;">NEXT HOLIDAY</div><div style="font-size:16px; font-weight:800;">🇲🇾 ${nextD ? holidayMap[nextD] : 'None'}</div><div style="font-size:12px; color:#64748b;">${nextD ? formatBritishShort(nextD) : '-'}</div></div>
+                            <div style="text-align:right;"><div style="font-size:24px; font-weight:900; color:#ef4444;">${diff}</div><div style="font-size:10px; color:#94a3b8;">DAYS LEFT</div></div>
+                        </div>`;
+            
+            html += `<div style="background:#eff6ff; padding:15px; border-radius:12px; margin-bottom:15px; border-left:5px solid #6366f1;">
+                        <div style="font-size:15px; color:#1e293b; margin-bottom:4px;"><b>Annual Leave Used:</b> ${usedQuota} days</div>
+                        <div style="font-size:15px; color:#1e293b;"><b>Total Leave:</b> ${usedTotal} days</div>
+                    </div>`;
+
+            leisureData.forEach(item => {
+                html += `<div style="padding:10px 0; border-bottom:1px solid #f1f5f9; font-size:14px; color:#1e293b;">
+                            ${formatBritishShort(item.start)} to ${formatBritishShort(item.end)}: <b>${item.reason}</b> (${item.totalDays}d)
+                         </div>`;
+            });
+
+            document.getElementById('summaryBody').innerHTML = html || '<p style="text-align:center; color:#94a3b8;">No data logged.</p>';
+            document.getElementById('summaryModal').style.display = 'flex';
+        }
+
+        function addNewNoteDirect(iso) { const m = prompt(`Quick Note:`); if(m) { noteData.push({date:iso, text:m}); refresh(); } }
+        function editNoteDirect(i) { const n = prompt("Edit:", noteData[i].text); if(n!==null) { noteData[i].text=n; refresh(); } }
+        function editLeaveDirect(i) { const r = prompt("Edit:", leisureData[i].reason); if(r!==null) { leisureData[i].reason=r; refresh(); } }
+        function editTodo(i) { const t = prompt("Edit Task:", todoData[i].text); if(t!==null) { todoData[i].text=t; renderTodoList(); } }
+        function delNote(i) { if(confirm("Delete?")) { noteData.splice(i,1); refresh(); } }
+        function delLeave(i) { if(confirm("Delete?")) { leisureData.splice(i,1); refresh(); } }
+        function delTodo(i) { if(confirm("Delete?")) { todoData.splice(i, 1); refresh(); renderTodoList(); } }
+        function closeSummary() { document.getElementById('summaryModal').style.display = 'none'; }
+        function openYearMaster() { const overlay = document.getElementById('fullPageOverlay'), grid = document.getElementById('yearMasterGrid'); grid.innerHTML = ''; for (let m = 0; m < 12; m++) { const card = document.createElement('div'); card.className = 'glass-card'; card.innerHTML = `<div style="font-weight:800;font-size:13px;margin-bottom:6px;">${new Date(2027,m).toLocaleDateString('en-GB',{month:'long'})}</div><div id="m-grid-${m}" style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:#eee;"></div>`; grid.appendChild(card); renderMonth(2027, m, card.querySelector(`#m-grid-${m}`)); } overlay.style.display = 'flex'; }
+        function closeFullPage() { document.getElementById('fullPageOverlay').style.display = 'none'; }
+        function closeTodo() { document.getElementById('todoModal').style.display = 'none'; activeTodoDate = null; }
+        function adjustZoom(d) { zoomLevel = Math.max(0.5, Math.min(2, zoomLevel + d)); document.documentElement.style.setProperty('--zoom-level', zoomLevel); document.getElementById('zoomText').textContent = Math.round(zoomLevel * 100) + '%'; }
+        function resetZoom() { zoomLevel = 1.0; document.documentElement.style.setProperty('--zoom-level', 1); document.getElementById('zoomText').textContent = '100%'; }
+        function changeMonth(d) { curDate.setMonth(curDate.getMonth() + d); refresh(); }
+        
+        document.getElementById('saveDataButton').onclick = () => { db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put({ id: 'user', leisure: leisureData, notes: noteData, todos: todoData }, 'user'); const btn = document.getElementById('saveDataButton'); btn.textContent = "Saved"; setTimeout(() => btn.textContent = "Save", 1500); };
+        init();
+    </script>
+</body>
+</html><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chanthiran Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root { 
+            --primary: #0f172a; 
+            --accent: #6366f1; 
+            --success: #10b981;
+            --bg: #f8fafc;
+            --zoom-level: 1; 
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, sans-serif; 
+            margin: 0; background: var(--bg); color: #1e293b; 
+            overflow-x: hidden; touch-action: manipulation;
+        }
+
+        .sticky-header {
+            position: sticky; top: 0; z-index: 5000;
+            background: #0f172a; padding: 0 8px;
+            display: flex; justify-content: space-between; align-items: center;
+            color: white; height: 55px;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .datetime-stack { display: flex; flex-direction: column; align-items: center; min-width: 42px; }
+        #liveTime { font-size: 9px; font-weight: 900; color: #facc15; margin-bottom: 1px; letter-spacing: 0.2px; }
+        .date-icon-box { 
+            background: #fff; color: #0f172a; border-radius: 4px; 
+            padding: 1px 3px; font-size: 10px; font-weight: 900; 
+            display: flex; flex-direction: column; align-items: center; line-height: 1;
+        }
+        
+        .header-name { 
+            font-weight: 800; font-size: 0.55rem; line-height: 1.1; 
+            text-transform: uppercase; letter-spacing: 0.2px; 
+        }
+
+        .header-controls { display: flex; gap: 4px; align-items: center; }
+        .zoom-group { display: flex; align-items: center; background: rgba(255,255,255,0.1); border-radius: 6px; padding: 2px; }
+        .zoom-val { font-size: 10px; font-weight: 800; width: 35px; text-align: center; color: #6366f1; }
+
+        .btn-pro { background: rgba(255,255,255,0.1); border: none; color: white; padding: 4px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer; }
+        .btn-save { background: var(--success) !important; padding: 4px 12px; margin-left: 2px;}
+
+        .bell-btn { position: relative; font-size: 14px; padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,0.1); border: none; cursor: pointer; display: flex; align-items: center; }
+        .bell-badge { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; background: #ef4444; border-radius: 50%; display: none; border: 1px solid #0f172a; }
+        .shake-bell { animation: bell-shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite; transform-origin: top; }
+        
+        @keyframes bell-shake {
+            0% { transform: rotate(0); }
+            15% { transform: rotate(10deg); }
+            30% { transform: rotate(-10deg); }
+            45% { transform: rotate(5deg); }
+            60% { transform: rotate(-5deg); }
+            75% { transform: rotate(2deg); }
+            85% { transform: rotate(-2deg); }
+            100% { transform: rotate(0); }
+        }
+
+        .zoom-area { zoom: var(--zoom-level); transform-origin: top left; width: 100%; }
+        .container { padding: 10px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+        .glass-card { background: white; padding: 12px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .field-box { position: relative; width: 100%; height: 42px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+        .field-box label { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px; pointer-events: none; z-index: 1; }
+        .field-box input { width: 100%; height: 100%; border: none; background: transparent; padding: 0 12px; font-size: 14px; position: relative; z-index: 2; color: transparent; }
+        .field-box input:focus, .field-box input:valid { color: #1e293b; }
+        .field-box input:focus + label, .field-box input:valid + label { display: none; }
+        .clock-row { display: flex; align-items: center; gap: 4px; flex: 1.5; background: #f1f5f9; padding: 2px 6px; border-radius: 8px; border: 1px solid #cbd5e1; }
+        .clock-select { border: none; background: transparent; font-size: 14px; font-weight: 700; color: var(--primary); outline: none; appearance: none; -webkit-appearance: none; }
+        .add-btn { width: 100%; height: 42px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+        .progress-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; margin: 10px 0 4px 0; }
+        .progress-container { background: #e2e8f0; border-radius: 20px; height: 20px; position: relative; overflow: hidden; margin-bottom: 5px; display: flex; align-items: center; }
+        .progress-bar { background: linear-gradient(90deg, #6366f1, #a855f7); height: 100%; transition: width 0.8s ease; display: flex; align-items: center; justify-content: flex-end; }
+        #barInsideText { font-size: 10px; font-weight: 900; color: white; padding-right: 10px; white-space: nowrap; }
+
+        #leisureCalendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: #cbd5e1; border: 1px solid #cbd5e1; }
+        .cal-cell { background: white; min-height: 65px; padding: 4px; position: relative; box-sizing: border-box; }
+        .day-label { background: #f8fafc; color: #64748b; text-align: center; font-size: 10px; font-weight: 800; padding: 6px 0; }
+        .day-num { font-size: 11px; font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 2px; color: var(--accent); }
+        .entry { font-size: 8px; padding: 2px 4px; margin-top: 2px; border-radius: 4px; color: white; font-weight: 700; overflow: hidden; white-space: nowrap; cursor: pointer;}
+        .expired-grey { background: #94a3b8 !important; color: #f1f5f9 !important; border-left-color: #64748b !important; }
+
+        .modal { display: none; position: fixed; inset: 0; z-index: 6000; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; backdrop-filter: blur(2px); padding: 20px; }
+        .modal-content { background: white; padding: 20px; border-radius: 16px; width: 95%; max-width: 380px; box-shadow: 0 20px 25px rgba(0,0,0,0.1); }
+        .table-wrap { max-height: 250px; overflow-y: auto; width: 100%; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th { background: #f8fafc; padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; }
+        td { padding: 8px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+        .finished-row { background-color: #f1f5f9 !important; opacity: 0.6; text-decoration: line-through; color: #94a3b8 !important; }
+        .action-icons { display: flex; gap: 12px; justify-content: flex-end; }
+        .todo-item { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; gap: 4px; }
+        .todo-past { color: #94a3b8 !important; text-decoration: line-through !important; opacity: 0.7; }
+        .todo-future { color: #78350f !important; }
+        .todo-current { color: #1e3a8a !important; font-weight: 800; }
+        .todo-time { font-size: 11px; font-weight: 700; background: #eff6ff; padding: 2px 6px; border-radius: 4px; width: fit-content; }
+        .todo-star { color: #f59e0b; font-size: 10px; margin-left: 2px; }
+    </style>
+</head>
+<body>
+
+    <div id="fullPageOverlay" style="position:fixed; inset:0; z-index:9999; background:#f1f5f9; display:none; flex-direction:column; overflow-y:auto;">
+        <div class="sticky-header">
             <span style="font-weight:800; font-size: 0.9rem;">YEAR MASTER 2026</span>
             <button class="btn-pro" onclick="closeFullPage()">✕ CLOSE</button>
         </div>
