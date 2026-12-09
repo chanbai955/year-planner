@@ -29,6 +29,7 @@ jobs:
           npm install
           npx cap init "Chanthiran Tracker" "com.chanthiran.tracker" --web-dir=www
           npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#0f172a'
           npx cap sync android
 
       - name: Build Debug APK
