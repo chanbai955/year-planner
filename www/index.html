@@ -16,11 +16,19 @@
             --zoom-level: 1; 
         }
 
-        html, body { 
+        html {
+            margin: 0;
+            padding: 0;
+            height: auto;
+            overflow-y: scroll;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body { 
             font-family: 'Inter', -apple-system, sans-serif; 
             margin: 0; padding: 0; background: var(--bg); color: #1e293b; 
-            overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: none; 
-            touch-action: pan-y pinch-zoom;
+            min-height: 100vh;
+            overflow-x: hidden;
         }
 
         .sticky-header {
@@ -68,7 +76,7 @@
         }
 
         .zoom-area { zoom: var(--zoom-level); transform-origin: top left; width: 100%; }
-        .container { padding: 10px 10px 85px 10px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+        .container { padding: 10px 10px 140px 10px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
         .glass-card { background: white; padding: 12px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
 
         .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
@@ -94,9 +102,9 @@
 
         .modal { display: none; position: fixed; inset: 0; z-index: 6000; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; backdrop-filter: blur(2px); padding: 20px; }
         .modal-content { background: white; padding: 20px; border-radius: 16px; width: 95%; max-width: 380px; box-shadow: 0 20px 25px rgba(0,0,0,0.1); }
-        .table-wrap { max-height: 300px; overflow-y: auto; width: 100%; -webkit-overflow-scrolling: touch; }
+        .table-wrap { width: 100%; overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        th { background: #f8fafc; padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; }
+        th { background: #f8fafc; padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0; }
         td { padding: 8px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
         .finished-row { background-color: #f1f5f9 !important; opacity: 0.6; text-decoration: line-through; color: #94a3b8 !important; }
         .action-icons { display: flex; gap: 14px; justify-content: flex-end; font-size: 15px; }
@@ -244,9 +252,9 @@
             </div>
 
             <div class="glass-card" id="activityLogCard">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                    <b style="font-size:0.9rem;">📋 ACTIVITY LOG</b>
-                    <button onclick="exportPDF()" class="btn-pro" style="background:#475569;">💾 PDF</button>
+                <div onclick="document.getElementById('activityLogCard').scrollIntoView({behavior:'smooth'})" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; cursor:pointer;">
+                    <b style="font-size:0.9rem;">📋 ACTIVITY LOG <span style="font-size:10px; color:#94a3b8; font-weight:600;">(Tap to scroll)</span></b>
+                    <button onclick="event.stopPropagation(); exportPDF()" class="btn-pro" style="background:#475569;">💾 PDF</button>
                 </div>
                 <div class="table-wrap">
                     <table>
@@ -289,7 +297,7 @@
             '2027-12-25': 'XMAS'
         };
 
-        // --- Custom HTML Prompt & Confirm (with Delete option inside Edit modal) ---
+        // --- Custom HTML Prompt & Confirm ---
         let promptCallback = null;
         let promptDeleteCallback = null;
         function openCustomPrompt(title, defaultVal, callback, onDelete = null) {
@@ -339,7 +347,7 @@
             if (cb) cb();
         };
 
-        // --- Instant Exit App (No Dialog) ---
+        // --- Instant Exit App ---
         function exitApp() {
             if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
                 window.Capacitor.Plugins.App.exitApp();
@@ -370,15 +378,15 @@
         const mainArea = document.getElementById('mainPinchArea');
         mainArea.addEventListener('touchstart', e => { 
             if (e.touches.length === 2) initialDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); 
-        });
+        }, { passive: true });
         mainArea.addEventListener('touchmove', e => {
             if (e.touches.length === 2 && initialDist > 0) {
                 const currentDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
                 adjustZoom((currentDist - initialDist) / 300);
                 initialDist = currentDist;
             }
-        });
-        mainArea.addEventListener('touchend', () => initialDist = 0);
+        }, { passive: true });
+        mainArea.addEventListener('touchend', () => initialDist = 0, { passive: true });
 
         async function init() {
             db = await new Promise(res => {
@@ -560,7 +568,12 @@
         function renderHistory() {
             const todayISO = today.toLocaleDateString('en-CA');
             const items = [...leisureData.map((l, i) => ({ ...l, type: 'leave', oid: i })), ...noteData.map((n, i) => ({ start: n.date, end: n.date, reason: n.text || '(Empty Note)', totalDays: '-', type: 'note', oid: i }))].sort((a,b) => new Date(a.start) - new Date(b.start));
-            document.getElementById('historyBody').innerHTML = items.map(item => {
+            const tbody = document.getElementById('historyBody');
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:16px;">No entries logged yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = items.map(item => {
                 const isPast = (item.end || item.start) < todayISO;
                 return `<tr class="${isPast ? 'finished-row' : ''}">
                             <td>${formatBritishShort(item.start)}</td>
@@ -603,7 +616,7 @@
             document.getElementById('summaryModal').style.display = 'flex';
         }
 
-        // --- Add / Edit / Delete Handlers (Delete button also available inside Edit Modal) ---
+        // --- Add / Edit / Delete Handlers ---
         function addNewNoteDirect(iso) { 
             openCustomPrompt(`Quick Note (${formatBritishShort(iso)}):`, "", (m) => {
                 if (m && m.trim()) { noteData.push({date:iso, text:m.trim()}); refresh(); saveToDB(); }
