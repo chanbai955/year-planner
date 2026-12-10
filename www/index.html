@@ -557,12 +557,20 @@
             if (input.value.trim()) { todoData.push({ date: activeTodoDate, text: input.value.trim(), time: `${h}:${m}` }); input.value = ""; refresh(); renderTodoList(); saveToDB(); }
         }
 
+        // --- Timezone-Safe Annual Leave Calculation (Omits Weekends & Public Holidays) ---
         function logLeisure() {
             const s = document.getElementById('start_input').value, e = document.getElementById('end_input').value, r = document.getElementById('reason_input').value || 'Leave';
             if (!s || !e) return;
-            let q = 0, t = 0, cur = new Date(s), end = new Date(e);
-            while (cur <= end) { if (cur.getDay() !== 0 && cur.getDay() !== 6 && !holidayMap[cur.toISOString().split('T')[0]]) q++; t++; cur.setDate(cur.getDate() + 1); }
-            leisureData.push({ start: s, end: e, reason: r, quotaDays: q, totalDays: t }); refresh(); saveToDB();
+            let q = 0, t = 0, cur = new Date(s + 'T00:00:00'), end = new Date(e + 'T00:00:00');
+            while (cur <= end) { 
+                const iso = cur.toLocaleDateString('en-CA');
+                if (cur.getDay() !== 0 && cur.getDay() !== 6 && !holidayMap[iso]) q++; 
+                t++; 
+                cur.setDate(cur.getDate() + 1); 
+            }
+            leisureData.push({ start: s, end: e, reason: r, quotaDays: q, totalDays: t }); 
+            refresh(); 
+            saveToDB();
         }
 
         function renderHistory() {
