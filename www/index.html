@@ -19,7 +19,8 @@
         html, body { 
             font-family: 'Inter', -apple-system, sans-serif; 
             margin: 0; padding: 0; background: var(--bg); color: #1e293b; 
-            overflow-x: hidden; overscroll-behavior-y: none; touch-action: manipulation;
+            overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: none; 
+            touch-action: pan-y pinch-zoom;
         }
 
         .sticky-header {
@@ -67,7 +68,7 @@
         }
 
         .zoom-area { zoom: var(--zoom-level); transform-origin: top left; width: 100%; }
-        .container { padding: 10px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+        .container { padding: 10px 10px 85px 10px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
         .glass-card { background: white; padding: 12px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
 
         .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
@@ -93,7 +94,7 @@
 
         .modal { display: none; position: fixed; inset: 0; z-index: 6000; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; backdrop-filter: blur(2px); padding: 20px; }
         .modal-content { background: white; padding: 20px; border-radius: 16px; width: 95%; max-width: 380px; box-shadow: 0 20px 25px rgba(0,0,0,0.1); }
-        .table-wrap { max-height: 250px; overflow-y: auto; width: 100%; }
+        .table-wrap { max-height: 300px; overflow-y: auto; width: 100%; -webkit-overflow-scrolling: touch; }
         table { width: 100%; border-collapse: collapse; font-size: 12px; }
         th { background: #f8fafc; padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; }
         td { padding: 8px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
@@ -114,10 +115,13 @@
         <div id="yearMasterGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; padding:15px;"></div>
     </div>
 
-    <!-- Custom Edit/Add Modal (Replaces broken Android WebView prompt()) -->
+    <!-- Custom Edit/Add Modal with Direct Delete Button -->
     <div id="customPromptModal" class="modal" style="z-index: 7000;">
         <div class="modal-content">
-            <h3 id="customPromptTitle" style="margin:0 0 12px 0; font-size:1.1rem; color:var(--primary);">Edit</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 id="customPromptTitle" style="margin:0; font-size:1.1rem; color:var(--primary);">Edit</h3>
+                <button id="customPromptDelBtn" style="display:none; background:#fee2e2; color:#ef4444; border:1px solid #fecaca; border-radius:8px; padding:6px 10px; font-size:13px; font-weight:700; cursor:pointer;" title="Delete Item">🗑️ Delete</button>
+            </div>
             <input type="text" id="customPromptInput" class="custom-input" placeholder="Enter text...">
             <div style="display:flex; gap:10px;">
                 <button class="btn-pro" onclick="closeCustomPrompt()" style="flex:1; height:40px; color:#64748b; background:#f1f5f9; font-size:13px;">Cancel</button>
@@ -126,7 +130,7 @@
         </div>
     </div>
 
-    <!-- Custom Confirm Modal (Replaces broken Android WebView confirm()) -->
+    <!-- Custom Confirm Modal (For deleting items from table/todo) -->
     <div id="customConfirmModal" class="modal" style="z-index: 7000;">
         <div class="modal-content">
             <h3 id="customConfirmTitle" style="margin:0 0 8px 0; font-size:1.1rem; color:var(--primary);">Delete Item?</h3>
@@ -239,7 +243,7 @@
                 <div id="leisureCalendar"></div>
             </div>
 
-            <div class="glass-card">
+            <div class="glass-card" id="activityLogCard">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
                     <b style="font-size:0.9rem;">📋 ACTIVITY LOG</b>
                     <button onclick="exportPDF()" class="btn-pro" style="background:#475569;">💾 PDF</button>
@@ -285,25 +289,37 @@
             '2027-12-25': 'XMAS'
         };
 
-        // --- Custom HTML Prompt & Confirm (Fixes Android WebView blank input / broken confirm) ---
+        // --- Custom HTML Prompt & Confirm (with Delete option inside Edit modal) ---
         let promptCallback = null;
-        function openCustomPrompt(title, defaultVal, callback) {
+        let promptDeleteCallback = null;
+        function openCustomPrompt(title, defaultVal, callback, onDelete = null) {
             document.getElementById('customPromptTitle').textContent = title;
             const inp = document.getElementById('customPromptInput');
             inp.value = defaultVal || '';
             promptCallback = callback;
+            promptDeleteCallback = onDelete;
+
+            const delBtn = document.getElementById('customPromptDelBtn');
+            delBtn.style.display = onDelete ? 'inline-block' : 'none';
+
             document.getElementById('customPromptModal').style.display = 'flex';
             setTimeout(() => { inp.focus(); inp.select(); }, 50);
         }
         function closeCustomPrompt() {
             document.getElementById('customPromptModal').style.display = 'none';
             promptCallback = null;
+            promptDeleteCallback = null;
         }
         document.getElementById('customPromptOkBtn').onclick = () => {
             const val = document.getElementById('customPromptInput').value;
             const cb = promptCallback;
             closeCustomPrompt();
             if (cb) cb(val);
+        };
+        document.getElementById('customPromptDelBtn').onclick = () => {
+            const delCb = promptDeleteCallback;
+            closeCustomPrompt();
+            if (delCb) delCb();
         };
 
         let confirmCallback = null;
@@ -323,17 +339,15 @@
             if (cb) cb();
         };
 
-        // --- Exit App ---
+        // --- Instant Exit App (No Dialog) ---
         function exitApp() {
-            openCustomConfirm("Close App", "Exit Chanthiran Tracker?", () => {
-                if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-                    window.Capacitor.Plugins.App.exitApp();
-                } else if (navigator.app) {
-                    navigator.app.exitApp();
-                } else {
-                    window.close();
-                }
-            });
+            if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+                window.Capacitor.Plugins.App.exitApp();
+            } else if (navigator.app) {
+                navigator.app.exitApp();
+            } else {
+                window.close();
+            }
         }
 
         const hSel = document.getElementById('clock_h'), mSel = document.getElementById('clock_m');
@@ -463,13 +477,11 @@
             const todoTable = todoData.sort((a,b) => a.date.localeCompare(b.date)).map(t => [formatBritishShort(t.date), t.time || '--:--', t.text]);
             doc.autoTable({ head: [['Date', 'Time', 'Task']], body: todoTable, startY: nextY + 5 });
 
-            // Check if running inside Capacitor Android APK
             if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
                 try {
                     const { Filesystem, Share } = window.Capacitor.Plugins;
                     const base64Data = doc.output('datauristring').split(',')[1];
                     
-                    // Save directly to cache and open Android Share / Save to Files dialog
                     const savedFile = await Filesystem.writeFile({
                         path: fileName,
                         data: base64Data,
@@ -489,7 +501,6 @@
                     alert("PDF Error: " + err.message);
                 }
             } else {
-                // Fallback for desktop browser
                 doc.save(fileName);
             }
         }
@@ -592,26 +603,35 @@
             document.getElementById('summaryModal').style.display = 'flex';
         }
 
-        // --- Fixed Add / Edit / Delete Handlers using Custom Modals ---
+        // --- Add / Edit / Delete Handlers (Delete button also available inside Edit Modal) ---
         function addNewNoteDirect(iso) { 
             openCustomPrompt(`Quick Note (${formatBritishShort(iso)}):`, "", (m) => {
                 if (m && m.trim()) { noteData.push({date:iso, text:m.trim()}); refresh(); saveToDB(); }
             });
         }
         function editNoteDirect(i) { 
-            openCustomPrompt("Edit Quick Note:", noteData[i].text, (n) => {
-                if (n !== null && n.trim() !== "") { noteData[i].text = n.trim(); refresh(); saveToDB(); }
-            });
+            openCustomPrompt(
+                "Edit Quick Note:", 
+                noteData[i].text, 
+                (n) => { if (n !== null && n.trim() !== "") { noteData[i].text = n.trim(); refresh(); saveToDB(); } },
+                () => { noteData.splice(i, 1); refresh(); saveToDB(); }
+            );
         }
         function editLeaveDirect(i) { 
-            openCustomPrompt("Edit Leave Reason:", leisureData[i].reason, (r) => {
-                if (r !== null && r.trim() !== "") { leisureData[i].reason = r.trim(); refresh(); saveToDB(); }
-            });
+            openCustomPrompt(
+                "Edit Leave Reason:", 
+                leisureData[i].reason, 
+                (r) => { if (r !== null && r.trim() !== "") { leisureData[i].reason = r.trim(); refresh(); saveToDB(); } },
+                () => { leisureData.splice(i, 1); refresh(); saveToDB(); }
+            );
         }
         function editTodo(i) { 
-            openCustomPrompt("Edit Task:", todoData[i].text, (t) => {
-                if (t !== null && t.trim() !== "") { todoData[i].text = t.trim(); renderTodoList(); refresh(); saveToDB(); }
-            });
+            openCustomPrompt(
+                "Edit Task:", 
+                todoData[i].text, 
+                (t) => { if (t !== null && t.trim() !== "") { todoData[i].text = t.trim(); renderTodoList(); refresh(); saveToDB(); } },
+                () => { todoData.splice(i, 1); renderTodoList(); refresh(); saveToDB(); }
+            );
         }
         function delNote(i) { 
             openCustomConfirm("Delete Note", `Delete "${noteData[i].text || 'this note'}"?`, () => {
