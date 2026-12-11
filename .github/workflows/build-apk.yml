@@ -27,19 +27,7 @@ jobs:
       - name: Generate Planner Calendar Icon
         run: |
           mkdir -p assets
-          convert -size 1024x1024 xc:"#0f172a" \
-            -fill "#ffffff" -draw "roundrectangle 180,220 844,844 60,60" \
-            -fill "#6366f1" -draw "roundrectangle 180,220 844,380 60,60" \
-            -fill "#6366f1" -draw "rectangle 180,320 844,380" \
-            -fill "#cbd5e1" -draw "roundrectangle 310,160 360,270 20,20" \
-            -fill "#cbd5e1" -draw "roundrectangle 664,160 714,270 20,20" \
-            -fill "#1e293b" -draw "rectangle 260,450 380,550" \
-            -fill "#1e293b" -draw "rectangle 452,450 572,550" \
-            -fill "#1e293b" -draw "rectangle 644,450 764,550" \
-            -fill "#1e293b" -draw "rectangle 260,620 380,720" \
-            -fill "#10b981" -draw "rectangle 452,620 572,720" \
-            -fill "#1e293b" -draw "rectangle 644,620 764,720" \
-            assets/icon.png
+          convert -size 1024x1024 xc:"#0f172a" -fill "#ffffff" -draw "roundrectangle 180,220 844,844 60,60" -fill "#6366f1" -draw "roundrectangle 180,220 844,380 60,60" -fill "#6366f1" -draw "rectangle 180,320 844,380" -fill "#cbd5e1" -draw "roundrectangle 310,160 360,270 20,20" -fill "#cbd5e1" -draw "roundrectangle 664,160 714,270 20,20" -fill "#1e293b" -draw "rectangle 260,450 380,550" -fill "#1e293b" -draw "rectangle 452,450 572,550" -fill "#1e293b" -draw "rectangle 644,450 764,550" -fill "#1e293b" -draw "rectangle 260,620 380,720" -fill "#10b981" -draw "rectangle 452,620 572,720" -fill "#1e293b" -draw "rectangle 644,620 764,720" assets/icon.png
 
       - name: Install Capacitor & Generate Android Project
         run: |
@@ -51,8 +39,9 @@ jobs:
 
       - name: Enable Hard Process Close on X Button
         run: |
-          cat << 'EOF' > android/app/src/main/java/com/chanthiran/tracker/MainActivity.java
-          package com.chanthiran.tracker;
+          python3 -c '
+          path = "android/app/src/main/java/com/chanthiran/tracker/MainActivity.java"
+          code = """package com.chanthiran.tracker;
 
           import android.os.Bundle;
           import android.webkit.JavascriptInterface;
@@ -65,14 +54,16 @@ jobs:
                   this.bridge.getWebView().addJavascriptInterface(new Object() {
                       @JavascriptInterface
                       public void kill() {
-                          finishAffinity();
+                          finishAndRemoveTask();
                           android.os.Process.killProcess(android.os.Process.myPid());
                           System.exit(0);
                       }
                   }, "AndroidClose");
               }
           }
-          EOF
+          """
+          open(path, "w").write("\n".join(line[10:] if line.startswith("          ") else line for line in code.splitlines()))
+          '
 
       - name: Build Debug APK
         run: |
