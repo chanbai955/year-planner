@@ -347,9 +347,11 @@
             if (cb) cb();
         };
 
-        // --- Instant Exit App ---
+        // --- Instant Force Close App (Kills Activity + Process) ---
         function exitApp() {
-            if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+            if (window.AndroidClose && typeof window.AndroidClose.kill === 'function') {
+                window.AndroidClose.kill();
+            } else if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
                 window.Capacitor.Plugins.App.exitApp();
             } else if (navigator.app) {
                 navigator.app.exitApp();
