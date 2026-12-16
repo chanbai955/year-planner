@@ -438,21 +438,43 @@
             }
         }
 
+        function formatDateRange(startIso, endIso) {
+            const s = formatBritishShort(startIso);
+            const e = formatBritishShort(endIso);
+            return (endIso && endIso !== startIso) ? `${s} - ${e}` : s;
+        }
+
         function showMonthNotifs() {
             document.getElementById('bellEmoji').classList.remove('shake-bell');
             const year = curDate.getFullYear(), month = curDate.getMonth(), monthName = new Date(year, month).toLocaleDateString('en-GB', {month:'long'}), todayISO = today.toLocaleDateString('en-CA');
             document.getElementById('notifTitle').textContent = `🔔 Events: ${monthName} ${year}`;
             let items = [];
-            Object.entries(holidayMap).forEach(([date, name]) => { const d = new Date(date); if(d.getFullYear() === year && d.getMonth() === month) items.push({ date, text: `🇲🇾 ${name}`, type: 'h' }); });
-            leisureData.forEach(l => { const d = new Date(l.start); if(d.getFullYear() === year && d.getMonth() === month) items.push({ date: l.start, text: `✈️ ${l.reason} (${l.totalDays}d)`, type: 'l' }); });
-            noteData.forEach(n => { const d = new Date(n.date); if(d.getFullYear() === year && d.getMonth() === month) items.push({ date: n.date, text: `📝 ${n.text}`, type: 'n' }); });
-            todoData.forEach(t => { const d = new Date(t.date); if(d.getFullYear() === year && d.getMonth() === month) items.push({ date: t.date, text: `✅ ${t.text}`, type: 't' }); });
-            items.sort((a,b) => a.date.localeCompare(b.date));
+            Object.entries(holidayMap).forEach(([date, name]) => { 
+                const d = new Date(date); 
+                if(d.getFullYear() === year && d.getMonth() === month) 
+                    items.push({ sortDate: date, dateLabel: formatBritishShort(date), text: `🇲🇾 ${name}`, type: 'h' }); 
+            });
+            leisureData.forEach(l => { 
+                const d = new Date(l.start); 
+                if(d.getFullYear() === year && d.getMonth() === month) 
+                    items.push({ sortDate: l.end || l.start, dateLabel: formatDateRange(l.start, l.end), text: `📝 ${l.reason} (${l.totalDays}d)`, type: 'l' }); 
+            });
+            noteData.forEach(n => { 
+                const d = new Date(n.date); 
+                if(d.getFullYear() === year && d.getMonth() === month) 
+                    items.push({ sortDate: n.date, dateLabel: formatBritishShort(n.date), text: `📝 ${n.text}`, type: 'n' }); 
+            });
+            todoData.forEach(t => { 
+                const d = new Date(t.date); 
+                if(d.getFullYear() === year && d.getMonth() === month) 
+                    items.push({ sortDate: t.date, dateLabel: formatBritishShort(t.date), text: `✅ ${t.text}`, type: 't' }); 
+            });
+            items.sort((a,b) => a.sortDate.localeCompare(b.sortDate));
             let html = items.length === 0 ? '<p style="text-align:center; color:#94a3b8;">No events.</p>' : '';
             items.forEach(item => {
-                const isPast = item.date < todayISO;
+                const isPast = item.sortDate < todayISO;
                 html += `<div style="padding:10px; margin-bottom:8px; border-radius:8px; font-size:13px; background:#fff; border-left:4px solid ${item.type==='h'?'#ef4444':'var(--accent)'}; ${isPast?'opacity:0.6':''}">
-                            <b>${formatBritishShort(item.date)}</b>: ${item.text}
+                            <b>${item.dateLabel}</b>: ${item.text}
                          </div>`;
             });
             document.getElementById('notifBody').innerHTML = html;
@@ -473,7 +495,7 @@
 
             doc.setFontSize(14);
             doc.text("1. Annual Leave Entries", 14, 40);
-            const leaveTable = leisureData.map(l => [`${formatBritishShort(l.start)} - ${formatBritishShort(l.end)}`, l.totalDays, l.reason]);
+            const leaveTable = leisureData.map(l => [formatDateRange(l.start, l.end), l.totalDays, l.reason]);
             doc.autoTable({ head: [['Dates', 'Days', 'Reason']], body: leaveTable, startY: 45 });
 
             let nextY = doc.lastAutoTable.finalY + 15;
@@ -586,7 +608,7 @@
             tbody.innerHTML = items.map(item => {
                 const isPast = (item.end || item.start) < todayISO;
                 return `<tr class="${isPast ? 'finished-row' : ''}">
-                            <td>${formatBritishShort(item.start)}</td>
+                            <td>${formatDateRange(item.start, item.end)}</td>
                             <td>${item.totalDays}</td>
                             <td><b>${item.reason}</b></td>
                             <td style="text-align:right">
@@ -618,7 +640,7 @@
 
             leisureData.forEach(item => {
                 html += `<div style="padding:10px 0; border-bottom:1px solid #f1f5f9; font-size:14px; color:#1e293b;">
-                            ${formatBritishShort(item.start)} to ${formatBritishShort(item.end)}: <b>${item.reason}</b> (${item.totalDays}d)
+                            ${formatDateRange(item.start, item.end)}: <b>${item.reason}</b> (${item.totalDays}d)
                          </div>`;
             });
 
