@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Chanthiran Tracker</title>
+    <title>2027 Tracker</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
     <style>
@@ -38,7 +38,7 @@
             color: white; height: 55px;
         }
 
-        .header-left { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+        .header-left { display: flex; align-items: center; gap: 6px; cursor: pointer; }
         .datetime-stack { display: flex; flex-direction: column; align-items: center; min-width: 40px; }
         #liveTime { font-size: 9px; font-weight: 900; color: #facc15; margin-bottom: 1px; letter-spacing: 0.2px; }
         .date-icon-box { 
@@ -48,8 +48,8 @@
         }
         
         .header-name { 
-            font-weight: 800; font-size: 0.52rem; line-height: 1.1; 
-            text-transform: uppercase; letter-spacing: 0.2px; 
+            font-weight: 900; font-size: 0.9rem; line-height: 1.1; 
+            letter-spacing: 0.8px; color: #ffffff;
         }
 
         .header-controls { display: flex; gap: 3px; align-items: center; }
@@ -88,10 +88,55 @@
         .clock-row { display: flex; align-items: center; gap: 4px; flex: 1.5; background: #f1f5f9; padding: 2px 6px; border-radius: 8px; border: 1px solid #cbd5e1; }
         .clock-select { border: none; background: transparent; font-size: 14px; font-weight: 700; color: var(--primary); outline: none; appearance: none; -webkit-appearance: none; }
         .add-btn { width: 100%; height: 42px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
-        .progress-header { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: #64748b; text-transform: uppercase; margin: 10px 0 4px 0; }
-        .progress-container { background: #e2e8f0; border-radius: 20px; height: 20px; position: relative; overflow: hidden; margin-bottom: 5px; display: flex; align-items: center; }
-        .progress-bar { background: linear-gradient(90deg, #6366f1, #a855f7); height: 100%; transition: width 0.8s ease; display: flex; align-items: center; justify-content: flex-end; }
-        #barInsideText { font-size: 10px; font-weight: 900; color: white; padding-right: 10px; white-space: nowrap; }
+
+        /* --- Slow Fade In / Fade Out Coming Event Notification --- */
+        .coming-event-box {
+            margin-top: 10px;
+            background: #eff6ff;
+            border: 1px solid #c7d2fe;
+            border-left: 4px solid var(--accent);
+            border-radius: 8px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            min-height: 22px;
+        }
+        .coming-event-label {
+            font-size: 9px;
+            font-weight: 900;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+        #comingEventText {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            transition: opacity 1.2s ease-in-out;
+            opacity: 1;
+        }
+        #comingEventCountdown {
+            font-size: 10px;
+            font-weight: 800;
+            color: #ef4444;
+            background: #fee2e2;
+            padding: 2px 6px;
+            border-radius: 10px;
+            white-space: nowrap;
+            transition: opacity 1.2s ease-in-out;
+            opacity: 1;
+        }
+        .fade-out {
+            opacity: 0 !important;
+        }
 
         #leisureCalendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: #cbd5e1; border: 1px solid #cbd5e1; }
         .cal-cell { background: white; min-height: 65px; padding: 4px; position: relative; box-sizing: border-box; }
@@ -193,7 +238,7 @@
                     <span id="liveDate">01</span>
                 </div>
             </div>
-            <div class="header-name">CHANTHIRAN</div>
+            <div class="header-name">2027</div>
         </div>
         <div class="header-controls">
             <button id="mainBellBtn" class="bell-btn" onclick="showMonthNotifs()">
@@ -228,14 +273,10 @@
                     <input type="text" id="reason_input" placeholder="Reason" style="border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;">
                     <button class="add-btn" onclick="logLeisure()">Add Entry</button>
                 </div>
-                <div class="progress-header">
-                    <span>ANNUAL LEAVE</span>
-                    <span id="headerRightCount">0 / 35 Days</span>
-                </div>
-                <div class="progress-container">
-                    <div id="progressBarFill" class="progress-bar">
-                        <span id="barInsideText">0 Days</span>
-                    </div>
+                <div class="coming-event-box" onclick="showMonthNotifs()">
+                    <span class="coming-event-label">NEXT:</span>
+                    <span id="comingEventText">No upcoming events</span>
+                    <span id="comingEventCountdown"></span>
                 </div>
             </div>
 
@@ -273,6 +314,10 @@
         today.setHours(0,0,0,0);
         let zoomLevel = 1.0;
         let activeTodoDate = null;
+
+        let upcomingTickerItems = [];
+        let upcomingTickerIdx = 0;
+        let upcomingTickerTimer = null;
 
         const holidayMap = {
             '2027-01-01': 'NY',
@@ -418,8 +463,85 @@
         function refresh() { 
             renderMonth(curDate.getFullYear(), curDate.getMonth(), document.getElementById('leisureCalendar')); 
             renderHistory(); 
-            updateProgressBar(); 
+            updateComingEventTicker();
             updateBellStatus();
+        }
+
+        // --- Coming Event Ticker (Slow Fade In / Fade Out) ---
+        function updateComingEventTicker() {
+            const todayISO = today.toLocaleDateString('en-CA');
+            let list = [];
+
+            leisureData.forEach(l => {
+                const checkDate = l.end || l.start;
+                if (checkDate >= todayISO) {
+                    const targetDate = l.start >= todayISO ? l.start : todayISO;
+                    list.push({ date: targetDate, label: `${formatDateRange(l.start, l.end)}: 📝 ${l.reason}` });
+                }
+            });
+            noteData.forEach(n => {
+                if (n.date >= todayISO) {
+                    list.push({ date: n.date, label: `${formatBritishShort(n.date)}: 📝 ${n.text}` });
+                }
+            });
+            todoData.forEach(t => {
+                if (t.date >= todayISO) {
+                    list.push({ date: t.date, label: `${formatBritishShort(t.date)}: ✅ ${t.text}` });
+                }
+            });
+            Object.entries(holidayMap).forEach(([date, name]) => {
+                if (date >= todayISO) {
+                    list.push({ date, label: `${formatBritishShort(date)}: 🇲🇾 ${name}` });
+                }
+            });
+
+            list.sort((a, b) => a.date.localeCompare(b.date));
+            upcomingTickerItems = list;
+            upcomingTickerIdx = 0;
+
+            if (upcomingTickerTimer) clearInterval(upcomingTickerTimer);
+
+            const showItem = (index) => {
+                const txtEl = document.getElementById('comingEventText');
+                const cdEl = document.getElementById('comingEventCountdown');
+                if (!txtEl || !cdEl) return;
+
+                if (upcomingTickerItems.length === 0) {
+                    txtEl.textContent = "No upcoming events";
+                    cdEl.textContent = "";
+                    cdEl.style.display = "none";
+                    txtEl.classList.remove('fade-out');
+                    cdEl.classList.remove('fade-out');
+                    return;
+                }
+
+                const item = upcomingTickerItems[index % upcomingTickerItems.length];
+                const dObj = new Date(item.date + 'T00:00:00');
+                const diffDays = Math.round((dObj - today) / (1000 * 60 * 60 * 24));
+                const badgeText = diffDays === 0 ? "TODAY" : (diffDays === 1 ? "1 day" : `${diffDays} days`);
+
+                txtEl.textContent = item.label;
+                cdEl.textContent = badgeText;
+                cdEl.style.display = "inline-block";
+                txtEl.classList.remove('fade-out');
+                cdEl.classList.remove('fade-out');
+            };
+
+            showItem(0);
+
+            if (upcomingTickerItems.length > 1) {
+                upcomingTickerTimer = setInterval(() => {
+                    const txtEl = document.getElementById('comingEventText');
+                    const cdEl = document.getElementById('comingEventCountdown');
+                    if (!txtEl || !cdEl) return;
+                    txtEl.classList.add('fade-out');
+                    cdEl.classList.add('fade-out');
+                    setTimeout(() => {
+                        upcomingTickerIdx = (upcomingTickerIdx + 1) % upcomingTickerItems.length;
+                        showItem(upcomingTickerIdx);
+                    }, 1200);
+                }, 4800);
+            }
         }
 
         function updateBellStatus() {
@@ -486,10 +608,10 @@
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF();
             const todayStr = new Date().toLocaleDateString('en-GB');
-            const fileName = `Chanthiran_Report_${todayStr.replace(/\//g, '-')}.pdf`;
+            const fileName = `2027_Tracker_Report_${todayStr.replace(/\//g, '-')}.pdf`;
 
             doc.setFontSize(18);
-            doc.text("CHANTHIRAN TRACKER REPORT", 14, 20);
+            doc.text("2027 TRACKER REPORT", 14, 20);
             doc.setFontSize(10);
             doc.text(`Generated on: ${todayStr}`, 14, 28);
 
@@ -535,13 +657,6 @@
             } else {
                 doc.save(fileName);
             }
-        }
-
-        function updateProgressBar() {
-            const used = leisureData.reduce((s, i) => s + (parseFloat(i.quotaDays) || 0), 0);
-            document.getElementById('progressBarFill').style.width = Math.min((used/35)*100, 100) + '%';
-            document.getElementById('headerRightCount').textContent = `${used} / 35 Days`;
-            document.getElementById('barInsideText').textContent = `${used} Days`;
         }
 
         function formatBritishShort(isoStr) { if (!isoStr) return ""; const d = new Date(isoStr); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; }
