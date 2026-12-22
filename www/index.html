@@ -724,8 +724,9 @@
         }
 
         function showSummary() {
+            const totalAllowance = 35;
             const usedQuota = leisureData.reduce((s, i) => s + (parseFloat(i.quotaDays) || 0), 0);
-            const usedTotal = leisureData.reduce((s, i) => s + (parseFloat(i.totalDays) || 0), 0);
+            const balanceLeave = totalAllowance - usedQuota;
             const todayISO = today.toLocaleDateString('en-CA');
             const futureHolidays = Object.keys(holidayMap).filter(d => d >= todayISO).sort();
             let nextD = futureHolidays[0], diff = nextD ? Math.round((new Date(nextD + 'T00:00:00') - today) / (1000 * 60 * 60 * 24)) : 0;
@@ -735,9 +736,19 @@
                             <div style="text-align:right;"><div style="font-size:24px; font-weight:900; color:#ef4444;">${diff}</div><div style="font-size:10px; color:#94a3b8;">DAYS LEFT</div></div>
                         </div>`;
             
-            html += `<div style="background:#eff6ff; padding:15px; border-radius:12px; margin-bottom:15px; border-left:5px solid #6366f1;">
-                        <div style="font-size:15px; color:#1e293b; margin-bottom:4px;"><b>Annual Leave Used:</b> ${usedQuota} days</div>
-                        <div style="font-size:15px; color:#1e293b;"><b>Total Leave:</b> ${usedTotal} days</div>
+            html += `<div style="background:#eff6ff; padding:14px 15px; border-radius:12px; margin-bottom:15px; border-left:5px solid #6366f1; display:flex; justify-content:space-between; text-align:center; gap:8px;">
+                        <div style="flex:1;">
+                            <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Total Leave</div>
+                            <div style="font-size:18px; font-weight:900; color:#1e293b;">${totalAllowance}</div>
+                        </div>
+                        <div style="flex:1; border-left:1px solid #cbd5e1; border-right:1px solid #cbd5e1;">
+                            <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Annual Used</div>
+                            <div style="font-size:18px; font-weight:900; color:#ef4444;">${usedQuota}</div>
+                        </div>
+                        <div style="flex:1;">
+                            <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Balance</div>
+                            <div style="font-size:18px; font-weight:900; color:#10b981;">${balanceLeave}</div>
+                        </div>
                     </div>`;
 
             leisureData.forEach(item => {
