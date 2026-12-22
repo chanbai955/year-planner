@@ -728,7 +728,7 @@
             const usedTotal = leisureData.reduce((s, i) => s + (parseFloat(i.totalDays) || 0), 0);
             const todayISO = today.toLocaleDateString('en-CA');
             const futureHolidays = Object.keys(holidayMap).filter(d => d >= todayISO).sort();
-            let nextD = futureHolidays[0], diff = nextD ? Math.ceil((new Date(nextD) - today) / (1000 * 60 * 60 * 24)) : 0;
+            let nextD = futureHolidays[0], diff = nextD ? Math.round((new Date(nextD + 'T00:00:00') - today) / (1000 * 60 * 60 * 24)) : 0;
             
             let html = `<div style="background:#fff1f2; padding:15px; border-radius:12px; margin-bottom:12px; border-left:5px solid #ef4444; display:flex; justify-content:space-between; align-items:center;">
                             <div><div style="font-size:10px; font-weight:800; color:#ef4444;">NEXT HOLIDAY</div><div style="font-size:16px; font-weight:800;">🇲🇾 ${nextD ? holidayMap[nextD] : 'None'}</div><div style="font-size:12px; color:#64748b;">${nextD ? formatBritishShort(nextD) : '-'}</div></div>
