@@ -458,6 +458,7 @@
         }
 
         function refresh() { 
+            leisureData.sort((a, b) => a.start.localeCompare(b.start));
             renderMonth(curDate.getFullYear(), curDate.getMonth(), document.getElementById('leisureCalendar')); 
             renderHistory(); 
             updateComingEventTicker();
