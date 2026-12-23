@@ -311,6 +311,7 @@
         const DB_NAME = 'Chanthiran_Tracker_V43';
         const STORE_NAME = 'data';
         let db, leisureData = [], noteData = [], todoData = [], curDate = new Date(), today = new Date();
+        let totalAllowance = 35;
         today.setHours(0,0,0,0);
         let zoomLevel = 1.0;
         let activeTodoDate = null;
@@ -443,7 +444,13 @@
         }
 
         function saveToDB() {
-            db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put({ id: 'user', leisure: leisureData, notes: noteData, todos: todoData }, 'user');
+            db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put({ 
+                id: 'user', 
+                leisure: leisureData, 
+                notes: noteData, 
+                todos: todoData,
+                totalAllowance: totalAllowance 
+            }, 'user');
         }
 
         function loadData() {
@@ -453,6 +460,7 @@
                 leisureData = saved ? saved.leisure : [];
                 noteData = saved ? saved.notes : [];
                 todoData = saved ? saved.todos : [];
+                totalAllowance = (saved && typeof saved.totalAllowance === 'number') ? saved.totalAllowance : 35;
                 refresh();
             };
         }
@@ -724,8 +732,18 @@
             }).join('');
         }
 
+        function editTotalLeave() {
+            openCustomPrompt("Edit Total Annual Leave:", totalAllowance, (val) => {
+                const num = parseFloat(val);
+                if (!isNaN(num) && num >= 0) {
+                    totalAllowance = num;
+                    saveToDB();
+                    showSummary();
+                }
+            });
+        }
+
         function showSummary() {
-            const totalAllowance = 35;
             const usedQuota = leisureData.reduce((s, i) => s + (parseFloat(i.quotaDays) || 0), 0);
             const balanceLeave = totalAllowance - usedQuota;
             const todayISO = today.toLocaleDateString('en-CA');
@@ -739,9 +757,9 @@
                                     <div style="text-align:right;"><div style="font-size:24px; font-weight:900; color:#ef4444;">${diff}</div><div style="font-size:10px; color:#94a3b8;">DAYS LEFT</div></div>
                                 </div>
                                 <div style="background:#eff6ff; padding:14px 15px; border-radius:12px; margin-bottom:4px; border-left:5px solid #6366f1; display:flex; justify-content:space-between; text-align:center; gap:8px;">
-                                    <div style="flex:1;">
-                                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Total Leave</div>
-                                        <div style="font-size:18px; font-weight:900; color:#1e293b;">${totalAllowance}</div>
+                                    <div style="flex:1; cursor:pointer;" onclick="editTotalLeave()" title="Tap to edit">
+                                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Total Leave ✎</div>
+                                        <div style="font-size:18px; font-weight:900; color:#6366f1;">${totalAllowance}</div>
                                     </div>
                                     <div style="flex:1; border-left:1px solid #cbd5e1; border-right:1px solid #cbd5e1;">
                                         <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Annual Used</div>
