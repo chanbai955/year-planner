@@ -343,10 +343,22 @@
             '2027-12-25': 'XMAS'
         };
 
-        // --- Editable App Title ---
+        // --- Editable App Title (Auto-Sizing) ---
         function applyAppTitle() {
             const el = document.getElementById('appTitleDisplay');
-            if (el) el.textContent = appTitle;
+            if (el) {
+                el.textContent = appTitle;
+                const len = appTitle.length;
+                if (len <= 4) {
+                    el.style.fontSize = '0.85rem';      // e.g. "2027"
+                } else if (len <= 7) {
+                    el.style.fontSize = '0.68rem';      // e.g. "TRACKER"
+                } else if (len <= 10) {
+                    el.style.fontSize = '0.52rem';      // e.g. "CHANTHIRAN"
+                } else {
+                    el.style.fontSize = '0.45rem';      // Longer titles
+                }
+            }
             document.title = appTitle;
         }
         function editAppTitle() {
