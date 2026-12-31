@@ -744,19 +744,55 @@
         }
 
         function showSummary() {
-            const usedQuota = leisureData.reduce((s, i) => s + (parseFloat(i.quotaDays) || 0), 0);
-            const balanceLeave = totalAllowance - usedQuota;
             const todayISO = today.toLocaleDateString('en-CA');
             const futureHolidays = Object.keys(holidayMap).filter(d => d >= todayISO).sort();
             let nextD = futureHolidays[0], diff = nextD ? Math.round((new Date(nextD + 'T00:00:00') - today) / (1000 * 60 * 60 * 24)) : 0;
-            
-            // Fixed / Sticky top cards (Red + Blue)
+
+            // Group unrecorded / special leave by reason keywords (MC, CG, CTR)
+            // and exclude them from Annual Leave Used
+            const unrecordedCounts = {};
+            const matchMap = [
+                { key: 'MC', regex: /\b(mc|medical|sick)\b/i },
+                { key: 'CG', regex: /\b(cg|cuti gantian|gantian)\b/i },
+                { key: 'CTR', regex: /\b(ctr|cuti tanpa rekod|cuti tanpa record|tanpa rekod|tanpa record)\b/i }
+            ];
+
+            let usedQuota = 0;
+            leisureData.forEach(item => {
+                const reasonText = (item.reason || '').trim();
+                const days = parseFloat(item.quotaDays) || parseFloat(item.totalDays) || 0;
+                const matched = matchMap.find(m => m.regex.test(reasonText));
+                if (matched) {
+                    unrecordedCounts[matched.key] = (unrecordedCounts[matched.key] || 0) + days;
+                } else {
+                    usedQuota += (parseFloat(item.quotaDays) || 0);
+                }
+            });
+
+            const balanceLeave = totalAllowance - usedQuota;
+
+            let unrecordedHtml = '';
+            const unrecKeys = Object.keys(unrecordedCounts);
+            if (unrecKeys.length > 0) {
+                const badges = unrecKeys.map(k => 
+                    `<div style="flex:1; min-width:65px; background:#fff; padding:6px 8px; border-radius:8px; border:1px solid #fde68a; text-align:center;">
+                        <div style="font-size:10px; font-weight:800; color:#92400e;">${k}</div>
+                        <div style="font-size:15px; font-weight:900; color:#b45309;">${unrecordedCounts[k]}</div>
+                    </div>`
+                ).join('');
+                unrecordedHtml = `<div style="background:#fffbeb; padding:10px 12px; border-radius:12px; margin-bottom:4px; border-left:5px solid #f59e0b;">
+                                    <div style="font-size:9px; font-weight:800; color:#b45309; text-transform:uppercase; margin-bottom:6px; letter-spacing:0.3px;">Other Leave Used (No Limit)</div>
+                                    <div style="display:flex; flex-wrap:wrap; gap:6px;">${badges}</div>
+                                  </div>`;
+            }
+
+            // Fixed / Sticky top cards (Red + Blue + Optional Amber)
             let stickyHtml = `<div style="position:sticky; top:0; background:#fff; padding-bottom:6px; z-index:2;">
-                                <div style="background:#fff1f2; padding:15px; border-radius:12px; margin-bottom:12px; border-left:5px solid #ef4444; display:flex; justify-content:space-between; align-items:center;">
+                                <div style="background:#fff1f2; padding:15px; border-radius:12px; margin-bottom:10px; border-left:5px solid #ef4444; display:flex; justify-content:space-between; align-items:center;">
                                     <div><div style="font-size:10px; font-weight:800; color:#ef4444;">NEXT HOLIDAY</div><div style="font-size:16px; font-weight:800;">🇲🇾 ${nextD ? holidayMap[nextD] : 'None'}</div><div style="font-size:12px; color:#64748b;">${nextD ? formatBritishShort(nextD) : '-'}</div></div>
                                     <div style="text-align:right;"><div style="font-size:24px; font-weight:900; color:#ef4444;">${diff}</div><div style="font-size:10px; color:#94a3b8;">DAYS LEFT</div></div>
                                 </div>
-                                <div style="background:#eff6ff; padding:14px 15px; border-radius:12px; margin-bottom:4px; border-left:5px solid #6366f1; display:flex; justify-content:space-between; text-align:center; gap:8px;">
+                                <div style="background:#eff6ff; padding:12px 14px; border-radius:12px; margin-bottom:8px; border-left:5px solid #6366f1; display:flex; justify-content:space-between; text-align:center; gap:8px;">
                                     <div style="flex:1; cursor:pointer;" onclick="editTotalLeave()" title="Tap to edit">
                                         <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Total Leave ✎</div>
                                         <div style="font-size:18px; font-weight:900; color:#6366f1;">${totalAllowance}</div>
@@ -770,6 +806,7 @@
                                         <div style="font-size:18px; font-weight:900; color:#10b981;">${balanceLeave}</div>
                                     </div>
                                 </div>
+                                ${unrecordedHtml}
                               </div>`;
 
             // Scrollable list of leave entries underneath
@@ -781,7 +818,7 @@
             });
 
             document.getElementById('summaryBody').innerHTML = stickyHtml + 
-                `<div style="max-height:220px; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-right:4px;">
+                `<div style="max-height:200px; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-right:4px;">
                     ${listHtml || '<p style="text-align:center; color:#94a3b8; font-size:13px;">No leave logged yet.</p>'}
                  </div>`;
             document.getElementById('summaryModal').style.display = 'flex';
