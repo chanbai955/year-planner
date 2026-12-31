@@ -507,7 +507,7 @@
             updateBellStatus();
         }
 
-        // --- Coming Event Reminder (Only the Single Next Upcoming Event) ---
+        // --- Coming Event Reminder (Cycles through ALL events on the next upcoming date) ---
         function updateComingEventTicker() {
             const todayISO = today.toLocaleDateString('en-CA');
             let list = [];
@@ -552,24 +552,34 @@
                 return;
             }
 
-            const nextEvent = list[0];
-            const dObj = new Date(nextEvent.date + 'T00:00:00');
+            // Get all events that fall on the earliest upcoming date
+            const nextDate = list[0].date;
+            const sameDayEvents = list.filter(ev => ev.date === nextDate);
+
+            const dObj = new Date(nextDate + 'T00:00:00');
             const diffDays = Math.round((dObj - today) / (1000 * 60 * 60 * 24));
             const badgeText = diffDays === 0 ? "TODAY" : (diffDays === 1 ? "1 day" : `${diffDays} days`);
 
-            txtEl.textContent = nextEvent.label;
-            cdEl.textContent = badgeText;
-            cdEl.style.display = "inline-block";
-            txtEl.classList.remove('fade-out');
-            cdEl.classList.remove('fade-out');
+            let idx = 0;
+            const showEvent = () => {
+                txtEl.textContent = sameDayEvents[idx].label;
+                cdEl.textContent = sameDayEvents.length > 1 ? `${badgeText} (${idx + 1}/${sameDayEvents.length})` : badgeText;
+                cdEl.style.display = "inline-block";
+                txtEl.classList.remove('fade-out');
+                cdEl.classList.remove('fade-out');
+            };
 
-            // Gentle reminder fade in / fade out on the same single event
+            showEvent();
+
+            // Fade out, advance to next event (if more than one), and fade back in
             upcomingTickerTimer = setInterval(() => {
                 txtEl.classList.add('fade-out');
                 cdEl.classList.add('fade-out');
                 setTimeout(() => {
-                    txtEl.classList.remove('fade-out');
-                    cdEl.classList.remove('fade-out');
+                    if (sameDayEvents.length > 1) {
+                        idx = (idx + 1) % sameDayEvents.length;
+                    }
+                    showEvent();
                 }, 1200);
             }, 4000);
         }
