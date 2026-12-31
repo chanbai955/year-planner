@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chanthiran Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        :root { 
+            --primary: #0f172a; 
+            --accent: #6366f1; 
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --zoom-level: 1; 
+        }
+
+        html {
+            margin: 0;
+            padding: 0;
+            height: auto;
+            overflow-y: scroll;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, sans-serif; 
+            margin: 0; padding: 0; background: var(--bg); color: #1e293b; 
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .sticky-header {
+            position: sticky; top: 0; z-index: 5000;
+            background: #0f172a; padding: 0 6px;
+            display: flex; justify-content: space-between; align-items: center;
+            color: white; height: 55px;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .datetime-stack { display: flex; flex-direction: column; align-items: center; min-width: 40px; }
+        #liveTime { font-size: 9px; font-weight: 900; color: #facc15; margin-bottom: 1px; letter-spacing: 0.2px; }
+        .date-icon-box { 
+            background: #fff; color: #0f172a; border-radius: 4px; 
+            padding: 1px 3px; font-size: 10px; font-weight: 900; 
+            display: flex; flex-direction: column; align-items: center; line-height: 1;
+        }
+        
+        .header-name { 
+            font-weight: 800; font-size: 0.52rem; line-height: 1.1; 
+            text-transform: uppercase; letter-spacing: 0.2px; 
+        }
+
+        .header-controls { display: flex; gap: 3px; align-items: center; }
+        .zoom-group { display: flex; align-items: center; background: rgba(255,255,255,0.1); border-radius: 6px; padding: 2px; }
+        .zoom-val { font-size: 9px; font-weight: 800; width: 30px; text-align: center; color: #6366f1; }
+
+        .btn-pro { background: rgba(255,255,255,0.1); border: none; color: white; padding: 4px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; cursor: pointer; }
+        .btn-save { background: var(--success) !important; padding: 4px 8px; }
+        .btn-exit { background: var(--danger) !important; padding: 4px 7px; font-weight: 900; }
+
+        .bell-btn { position: relative; font-size: 13px; padding: 4px 5px; border-radius: 6px; background: rgba(255,255,255,0.1); border: none; cursor: pointer; display: flex; align-items: center; }
+        .bell-badge { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; background: #ef4444; border-radius: 50%; display: none; border: 1px solid #0f172a; }
+        .shake-bell { animation: bell-shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite; transform-origin: top; }
+        
+        @keyframes bell-shake {
+            0% { transform: rotate(0); }
+            15% { transform: rotate(10deg); }
+            30% { transform: rotate(-10deg); }
+            45% { transform: rotate(5deg); }
+            60% { transform: rotate(-5deg); }
+            75% { transform: rotate(2deg); }
+            85% { transform: rotate(-2deg); }
+            100% { transform: rotate(0); }
+        }
+
+        .zoom-area { zoom: var(--zoom-level); transform-origin: top left; width: 100%; }
+        .container { padding: 10px 10px 140px 10px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+        .glass-card { background: white; padding: 12px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+
+        .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+        .field-box { position: relative; width: 100%; height: 42px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+        .field-box label { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px; pointer-events: none; z-index: 1; }
+        .field-box input { width: 100%; height: 100%; border: none; background: transparent; padding: 0 8px; box-sizing: border-box; font-size: 13px; position: relative; z-index: 2; color: transparent; }
+        .field-box input:focus, .field-box input:valid { color: #1e293b; }
+        .field-box input:focus + label, .field-box input:valid + label { display: none; }
+        .clock-row { display: flex; align-items: center; gap: 4px; flex: 1.5; background: #f1f5f9; padding: 2px 6px; border-radius: 8px; border: 1px solid #cbd5e1; }
+        .clock-select { border: none; background: transparent; font-size: 14px; font-weight: 700; color: var(--primary); outline: none; appearance: none; -webkit-appearance: none; }
+        .add-btn { width: 100%; height: 42px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+        /* --- Slow Fade In / Fade Out Coming Event Reminder --- */
+        .coming-event-box {
+            margin-top: 10px;
+            background: #eff6ff;
+            border: 1px solid #c7d2fe;
+            border-left: 4px solid var(--accent);
+            border-radius: 8px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            min-height: 22px;
+        }
+        .coming-event-label {
+            font-size: 9px;
+            font-weight: 900;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+        #comingEventText {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+            flex: 1;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            transition: opacity 1.2s ease-in-out;
+            opacity: 1;
+        }
+        #comingEventCountdown {
+            font-size: 10px;
+            font-weight: 800;
+            color: #ef4444;
+            background: #fee2e2;
+            padding: 2px 6px;
+            border-radius: 10px;
+            white-space: nowrap;
+            transition: opacity 1.2s ease-in-out;
+            opacity: 1;
+        }
+        .fade-out {
+            opacity: 0 !important;
+        }
+
+        #leisureCalendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: #cbd5e1; border: 1px solid #cbd5e1; }
+        .cal-cell { background: white; min-height: 65px; padding: 4px; position: relative; box-sizing: border-box; }
+        .day-label { background: #f8fafc; color: #64748b; text-align: center; font-size: 10px; font-weight: 800; padding: 6px 0; }
+        .day-num { font-size: 11px; font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 2px; color: var(--accent); }
+        .entry { font-size: 8px; padding: 2px 4px; margin-top: 2px; border-radius: 4px; color: white; font-weight: 700; overflow: hidden; white-space: nowrap; cursor: pointer;}
+        .expired-grey { background: #94a3b8 !important; color: #f1f5f9 !important; border-left-color: #64748b !important; }
+
+        .modal { display: none; position: fixed; inset: 0; z-index: 6000; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; backdrop-filter: blur(2px); padding: 20px; }
+        .modal-content { background: white; padding: 20px; border-radius: 16px; width: 95%; max-width: 380px; box-shadow: 0 20px 25px rgba(0,0,0,0.1); }
+        .table-wrap { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th { background: #f8fafc; padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 8px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+        .finished-row { background-color: #f1f5f9 !important; opacity: 0.6; text-decoration: line-through; color: #94a3b8 !important; }
+        .action-icons { display: flex; gap: 14px; justify-content: flex-end; font-size: 15px; }
+        .todo-item { display: flex; flex-direction: column; padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 13px; gap: 4px; }
+        .todo-star { color: #f59e0b; font-size: 10px; margin-left: 2px; }
+        .custom-input { width: 100%; height: 42px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 12px; font-size: 14px; box-sizing: border-box; margin-bottom: 12px; color: #1e293b; background: #f8fafc; }
+    </style>
+</head>
+<body>
+
+    <div id="fullPageOverlay" style="position:fixed; inset:0; z-index:9999; background:#f1f5f9; display:none; flex-direction:column; overflow-y:auto;">
+        <div class="sticky-header">
+            <span style="font-weight:800; font-size: 0.9rem;">YEAR MASTER 2027</span>
+            <button class="btn-pro" onclick="closeFullPage()">✕ CLOSE</button>
+        </div>
+        <div id="yearMasterGrid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; padding:15px;"></div>
+    </div>
+
+    <!-- Custom Edit/Add Modal with Direct Delete Button -->
+    <div id="customPromptModal" class="modal" style="z-index: 7000;">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 id="customPromptTitle" style="margin:0; font-size:1.1rem; color:var(--primary);">Edit</h3>
+                <button id="customPromptDelBtn" style="display:none; background:#fee2e2; color:#ef4444; border:1px solid #fecaca; border-radius:8px; padding:6px 10px; font-size:13px; font-weight:700; cursor:pointer;" title="Delete Item">🗑️ Delete</button>
+            </div>
+            <input type="text" id="customPromptInput" class="custom-input" placeholder="Enter text...">
+            <div style="display:flex; gap:10px;">
+                <button class="btn-pro" onclick="closeCustomPrompt()" style="flex:1; height:40px; color:#64748b; background:#f1f5f9; font-size:13px;">Cancel</button>
+                <button class="add-btn" id="customPromptOkBtn" style="flex:1; height:40px;">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirm Modal (For deleting items from table/todo) -->
+    <div id="customConfirmModal" class="modal" style="z-index: 7000;">
+        <div class="modal-content">
+            <h3 id="customConfirmTitle" style="margin:0 0 8px 0; font-size:1.1rem; color:var(--primary);">Delete Item?</h3>
+            <p id="customConfirmMsg" style="margin:0 0 16px 0; font-size:13px; color:#64748b;">Are you sure you want to delete this?</p>
+            <div style="display:flex; gap:10px;">
+                <button class="btn-pro" onclick="closeCustomConfirm()" style="flex:1; height:40px; color:#64748b; background:#f1f5f9; font-size:13px;">Cancel</button>
+                <button class="add-btn" id="customConfirmYesBtn" style="flex:1; height:40px; background:var(--danger);">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notifModal" class="modal">
+        <div class="modal-content" style="max-height: 80vh; overflow-y: auto;">
+            <h3 id="notifTitle" style="margin:0 0 15px 0; font-size:1.1rem; display:flex; align-items:center; gap:8px;">🔔 Month Events</h3>
+            <div id="notifBody"></div>
+            <button class="add-btn" onclick="document.getElementById('notifModal').style.display='none'" style="margin-top:15px; background:#0f172a;">Close</button>
+        </div>
+    </div>
+
+    <div id="summaryModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin:0 0 15px 0; font-size:1.2rem; display:flex; align-items:center; gap:8px;">📊 Usage Summary</h3>
+            <div id="summaryBody"></div>
+            <button class="add-btn" onclick="closeSummary()" style="margin-top:15px; background:#0f172a;">Close</button>
+        </div>
+    </div>
+
+    <div id="todoModal" class="modal">
+        <div class="modal-content">
+            <h3 id="todoDateTitle" style="margin:0 0 12px 0; font-size:1.1rem; color:var(--primary); border-bottom: 2px solid #f1f5f9; padding-bottom: 5px;">To-Do List</h3>
+            <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                <input type="text" id="todo_inner_input" placeholder="Add task..." style="flex: 2; height: 42px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0 10px; min-width: 0;">
+                <div class="clock-row">
+                    <span>🕒</span>
+                    <select id="clock_h" class="clock-select"></select>
+                    <span>:</span>
+                    <select id="clock_m" class="clock-select"></select>
+                </div>
+            </div>
+            <button class="add-btn" onclick="saveTodoFromModal()" style="margin-bottom: 15px;">Add Task</button>
+            <div id="todoListContainer" style="max-height: 200px; overflow-y: auto;"></div>
+            <button class="btn-pro" onclick="closeTodo()" style="width: 100%; color: #64748b; background: #f1f5f9; margin-top:10px;">Close</button>
+        </div>
+    </div>
+
+    <div class="sticky-header">
+        <div class="header-left" onclick="showSummary()">
+            <div class="datetime-stack">
+                <div id="liveTime">00:00:00</div>
+                <div class="date-icon-box">
+                    <span id="liveDay" style="font-size: 7px; color: #6366f1; margin-bottom: 1px;">JAN</span>
+                    <span id="liveDate">01</span>
+                </div>
+            </div>
+            <div class="header-name">CHANTHIRAN</div>
+        </div>
+        <div class="header-controls">
+            <button id="mainBellBtn" class="bell-btn" onclick="showMonthNotifs()">
+                <span id="bellEmoji">🔔</span>
+                <div id="bellBadge" class="bell-badge"></div>
+            </button>
+            <div class="zoom-group">
+                <button class="btn-pro" onclick="adjustZoom(-0.1)">-</button>
+                <div class="zoom-val" id="zoomText">100%</div>
+                <button class="btn-pro" onclick="adjustZoom(0.1)">+</button>
+            </div>
+            <button class="btn-pro" onclick="resetZoom()">Reset</button>
+            <button class="btn-pro btn-save" id="saveDataButton">Save</button>
+            <button class="btn-pro btn-exit" onclick="exitApp()" title="Close App">✕</button>
+        </div>
+    </div>
+
+    <div class="zoom-area" id="mainPinchArea">
+        <div class="container">
+            <div class="glass-card">
+                <div class="input-row">
+                    <div class="field-box">
+                        <input type="date" id="start_input" required>
+                        <label>Start Date</label>
+                    </div>
+                    <div class="field-box">
+                        <input type="date" id="end_input" required>
+                        <label>End Date</label>
+                    </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1.2fr 1fr; gap:10px; margin-bottom:5px;">
+                    <input type="text" id="reason_input" placeholder="Reason" style="border:1px solid #cbd5e1; border-radius:8px; padding:0 10px;">
+                    <button class="add-btn" onclick="logLeisure()">Add Entry</button>
+                </div>
+                <div class="coming-event-box" onclick="showMonthNotifs()">
+                    <span class="coming-event-label">NEXT:</span>
+                    <span id="comingEventText">No upcoming events</span>
+                    <span id="comingEventCountdown"></span>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <button class="btn-pro" style="color:black" onclick="changeMonth(-1)">◀</button>
+                        <b id="monthYear"></b>
+                        <button class="btn-pro" style="color:black" onclick="changeMonth(1)">▶</button>
+                    </div>
+                    <button class="btn-pro" style="color:var(--accent); border:1px solid" onclick="openYearMaster()">⤢ 2027</button>
+                </div>
+                <div id="leisureCalendar"></div>
+            </div>
+
+            <div class="glass-card" id="activityLogCard">
+                <div onclick="document.getElementById('activityLogCard').scrollIntoView({behavior:'smooth'})" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; cursor:pointer;">
+                    <b style="font-size:0.9rem;">📋 ACTIVITY LOG <span style="font-size:10px; color:#94a3b8; font-weight:600;">(Tap to scroll)</span></b>
+                    <button onclick="event.stopPropagation(); exportPDF()" class="btn-pro" style="background:#475569;">💾 PDF</button>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Dates</th><th>D</th><th>Reason</th><th style="text-align:right">Opt</th></tr></thead>
+                        <tbody id="historyBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const DB_NAME = 'Chanthiran_Tracker_V43';
+        const STORE_NAME = 'data';
+        let db, leisureData = [], noteData = [], todoData = [], curDate = new Date(), today = new Date();
+        let totalAllowance = 35;
+        today.setHours(0,0,0,0);
+        let zoomLevel = 1.0;
+        let activeTodoDate = null;
+        let upcomingTickerTimer = null;
+
+        const holidayMap = {
+            '2027-01-01': 'NY',
+            '2027-01-22': 'Tpusam',
+            '2027-02-01': 'FT',
+            '2027-02-06': 'CNY',
+            '2027-02-07': 'CNY',
+            '2027-02-08': 'CNY (H)',
+            '2027-02-24': 'NUZUL',
+            '2027-03-10': 'RAYA',
+            '2027-03-11': 'RAYA',
+            '2027-05-01': 'LABOUR',
+            '2027-05-17': 'R.HAJI',
+            '2027-05-20': 'WESAK',
+            '2027-06-06': 'AWAL M',
+            '2027-06-07': 'AGONG',
+            '2027-08-15': 'PROPHET',
+            '2027-08-16': 'PROPHET (H)',
+            '2027-08-31': 'MERDEKA',
+            '2027-09-16': 'M\'SIA',
+            '2027-10-28': 'Diwali',
+            '2027-12-25': 'XMAS'
+        };
+
+        // --- Custom HTML Prompt & Confirm ---
+        let promptCallback = null;
+        let promptDeleteCallback = null;
+        function openCustomPrompt(title, defaultVal, callback, onDelete = null) {
+            document.getElementById('customPromptTitle').textContent = title;
+            const inp = document.getElementById('customPromptInput');
+            inp.value = defaultVal || '';
+            promptCallback = callback;
+            promptDeleteCallback = onDelete;
+
+            const delBtn = document.getElementById('customPromptDelBtn');
+            delBtn.style.display = onDelete ? 'inline-block' : 'none';
+
+            document.getElementById('customPromptModal').style.display = 'flex';
+            setTimeout(() => { inp.focus(); inp.select(); }, 50);
+        }
+        function closeCustomPrompt() {
+            document.getElementById('customPromptModal').style.display = 'none';
+            promptCallback = null;
+            promptDeleteCallback = null;
+        }
+        document.getElementById('customPromptOkBtn').onclick = () => {
+            const val = document.getElementById('customPromptInput').value;
+            const cb = promptCallback;
+            closeCustomPrompt();
+            if (cb) cb(val);
+        };
+        document.getElementById('customPromptDelBtn').onclick = () => {
+            const delCb = promptDeleteCallback;
+            closeCustomPrompt();
+            if (delCb) delCb();
+        };
+
+        let confirmCallback = null;
+        function openCustomConfirm(title, msg, callback) {
+            document.getElementById('customConfirmTitle').textContent = title;
+            document.getElementById('customConfirmMsg').textContent = msg;
+            confirmCallback = callback;
+            document.getElementById('customConfirmModal').style.display = 'flex';
+        }
+        function closeCustomConfirm() {
+            document.getElementById('customConfirmModal').style.display = 'none';
+            confirmCallback = null;
+        }
+        document.getElementById('customConfirmYesBtn').onclick = () => {
+            const cb = confirmCallback;
+            closeCustomConfirm();
+            if (cb) cb();
+        };
+
+        // --- Instant Force Close App (Kills Activity + Process) ---
+        function exitApp() {
+            if (window.AndroidClose && typeof window.AndroidClose.kill === 'function') {
+                window.AndroidClose.kill();
+            } else if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+                window.Capacitor.Plugins.App.exitApp();
+            } else if (navigator.app) {
+                navigator.app.exitApp();
+            } else {
+                window.close();
+            }
+        }
+
+        const hSel = document.getElementById('clock_h'), mSel = document.getElementById('clock_m');
+        for(let i=0; i<24; i++) hSel.add(new Option(i.toString().padStart(2,'0'), i.toString().padStart(2,'0')));
+        for(let i=0; i<60; i+=5) mSel.add(new Option(i.toString().padStart(2,'0'), i.toString().padStart(2,'0')));
+
+        function startLiveHeader() {
+            const updateClock = () => {
+                const now = new Date();
+                document.getElementById('liveTime').textContent = now.toLocaleTimeString('en-GB', { hour12: false });
+                document.getElementById('liveDate').textContent = String(now.getDate()).padStart(2, '0');
+                document.getElementById('liveDay').textContent = now.toLocaleDateString('en-GB', { month: 'short' }).toUpperCase();
+            };
+            updateClock();
+            setInterval(updateClock, 1000);
+        }
+
+        // --- Pinch to Zoom ---
+        let initialDist = 0;
+        const mainArea = document.getElementById('mainPinchArea');
+        mainArea.addEventListener('touchstart', e => { 
+            if (e.touches.length === 2) initialDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY); 
+        }, { passive: true });
+        mainArea.addEventListener('touchmove', e => {
+            if (e.touches.length === 2 && initialDist > 0) {
+                const currentDist = Math.hypot(e.touches[0].pageX - e.touches[1].pageX, e.touches[0].pageY - e.touches[1].pageY);
+                adjustZoom((currentDist - initialDist) / 300);
+                initialDist = currentDist;
+            }
+        }, { passive: true });
+        mainArea.addEventListener('touchend', () => initialDist = 0, { passive: true });
+
+        async function init() {
+            db = await new Promise(res => {
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = e => e.target.result.createObjectStore(STORE_NAME);
+                req.onsuccess = e => res(e.target.result);
+            });
+            startLiveHeader();
+            loadData();
+        }
+
+        function saveToDB() {
+            db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put({ 
+                id: 'user', 
+                leisure: leisureData, 
+                notes: noteData, 
+                todos: todoData,
+                totalAllowance: totalAllowance 
+            }, 'user');
+        }
+
+        function loadData() {
+            const tx = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).get('user');
+            tx.onsuccess = e => {
+                const saved = e.target.result;
+                leisureData = saved ? saved.leisure : [];
+                noteData = saved ? saved.notes : [];
+                todoData = saved ? saved.todos : [];
+                totalAllowance = (saved && typeof saved.totalAllowance === 'number') ? saved.totalAllowance : 35;
+                refresh();
+            };
+        }
+
+        function refresh() { 
+            leisureData.sort((a, b) => a.start.localeCompare(b.start));
+            renderMonth(curDate.getFullYear(), curDate.getMonth(), document.getElementById('leisureCalendar')); 
+            renderHistory(); 
+            updateComingEventTicker();
+            updateBellStatus();
+        }
+
+        // --- Coming Event Reminder (Only the Single Next Upcoming Event) ---
+        function updateComingEventTicker() {
+            const todayISO = today.toLocaleDateString('en-CA');
+            let list = [];
+
+            leisureData.forEach(l => {
+                const checkDate = l.end || l.start;
+                if (checkDate >= todayISO) {
+                    const targetDate = l.start >= todayISO ? l.start : todayISO;
+                    list.push({ date: targetDate, label: `${formatDateRange(l.start, l.end)}: 📝 ${l.reason}` });
+                }
+            });
+            noteData.forEach(n => {
+                if (n.date >= todayISO) {
+                    list.push({ date: n.date, label: `${formatBritishShort(n.date)}: 📝 ${n.text}` });
+                }
+            });
+            todoData.forEach(t => {
+                if (t.date >= todayISO) {
+                    list.push({ date: t.date, label: `${formatBritishShort(t.date)}: ✅ ${t.text}` });
+                }
+            });
+            Object.entries(holidayMap).forEach(([date, name]) => {
+                if (date >= todayISO) {
+                    list.push({ date, label: `${formatBritishShort(date)}: 🇲🇾 ${name}` });
+                }
+            });
+
+            list.sort((a, b) => a.date.localeCompare(b.date));
+
+            if (upcomingTickerTimer) clearInterval(upcomingTickerTimer);
+
+            const txtEl = document.getElementById('comingEventText');
+            const cdEl = document.getElementById('comingEventCountdown');
+            if (!txtEl || !cdEl) return;
+
+            if (list.length === 0) {
+                txtEl.textContent = "No upcoming events";
+                cdEl.textContent = "";
+                cdEl.style.display = "none";
+                txtEl.classList.remove('fade-out');
+                cdEl.classList.remove('fade-out');
+                return;
+            }
+
+            const nextEvent = list[0];
+            const dObj = new Date(nextEvent.date + 'T00:00:00');
+            const diffDays = Math.round((dObj - today) / (1000 * 60 * 60 * 24));
+            const badgeText = diffDays === 0 ? "TODAY" : (diffDays === 1 ? "1 day" : `${diffDays} days`);
+
+            txtEl.textContent = nextEvent.label;
+            cdEl.textContent = badgeText;
+            cdEl.style.display = "inline-block";
+            txtEl.classList.remove('fade-out');
+            cdEl.classList.remove('fade-out');
+
+            // Gentle reminder fade in / fade out on the same single event
+            upcomingTickerTimer = setInterval(() => {
+                txtEl.classList.add('fade-out');
+                cdEl.classList.add('fade-out');
+                setTimeout(() => {
+                    txtEl.classList.remove('fade-out');
+                    cdEl.classList.remove('fade-out');
+                }, 1200);
+            }, 4000);
+        }
+
+        function updateBellStatus() {
+            const year = curDate.getFullYear(), month = curDate.getMonth(), todayISO = today.toLocaleDateString('en-CA');
+            const hasFuture = leisureData.some(l => l.start >= todayISO && new Date(l.start).getMonth() === month) || 
+                              noteData.some(n => n.date >= todayISO && new Date(n.date).getMonth() === month) || 
+                              todoData.some(t => t.date >= todayISO && new Date(t.date).getMonth() === month);
+            const badge = document.getElementById('bellBadge');
+            const bell = document.getElementById('bellEmoji');
+            if (hasFuture) {
+                badge.style.display = 'block';
+                bell.classList.add('shake-bell');
+            } else {
+                badge.style.display = 'none';
+                bell.classList.remove('shake-bell');
+            }
+        }
+
+        function formatDateRange(startIso, endIso) {
+            const s = formatBritishShort(startIso);
+            const e = formatBritishShort(endIso);
+            return (endIso && endIso !== startIso) ? `${s} - ${e}` : s;
+        }
+
+        function showMonthNotifs() {
+            document.getElementById('bellEmoji').classList.remove('shake-bell');
+            const year = curDate.getFullYear(), month = curDate.getMonth(), monthName = new Date(year, month).toLocaleDateString('en-GB', {month:'long'}), todayISO = today.toLocaleDateString('en-CA');
+            document.getElementById('notifTitle').textContent = `🔔 Events: ${monthName} ${year}`;
+            let items = [];
+            Object.entries(holidayMap).forEach(([date, name]) => { 
+                const d = new Date(date); 
+                if(d.getFullYear() === year && d.getMonth() === month) 
+                    items.push({ sortDate: date, dateLabel: formatBritishShort(date), text: `🇲🇾 ${name}`, type: 'h' }); 
+            });
+            leisureData.forEach(l => { 
+                const d = new Date(l.start); 
+                if(d.getFullYear() === year && d.getMonth() === month) 
+                    items.push({ sortDate: l.end || l.start, dateLabel: formatDateRange(l.start, l.end), text: `📝 ${l.reason} (${l.totalDays}d)`, type: 'l' }); 
+            });
+            noteData.forEach(n => { 
+                const d = new Date(n.date); 
+                if(d.getFullYear() === year && d.getMonth() === month) 
+                    items.push({ sortDate: n.date, dateLabel: formatBritishShort(n.date), text: `📝 ${n.text}`, type: 'n' }); 
+            });
+            todoData.forEach(t => { 
+                const d = new Date(t.date); 
+                if(d.getFullYear() === year && d.getMonth() === month) 
+                    items.push({ sortDate: t.date, dateLabel: formatBritishShort(t.date), text: `✅ ${t.text}`, type: 't' }); 
+            });
+            items.sort((a,b) => a.sortDate.localeCompare(b.sortDate));
+            let html = items.length === 0 ? '<p style="text-align:center; color:#94a3b8;">No events.</p>' : '';
+            items.forEach(item => {
+                const isPast = item.sortDate < todayISO;
+                html += `<div style="padding:10px; margin-bottom:8px; border-radius:8px; font-size:13px; background:#fff; border-left:4px solid ${item.type==='h'?'#ef4444':'var(--accent)'}; ${isPast?'opacity:0.6':''}">
+                            <b>${item.dateLabel}</b>: ${item.text}
+                         </div>`;
+            });
+            document.getElementById('notifBody').innerHTML = html;
+            document.getElementById('notifModal').style.display = 'flex';
+        }
+
+        // --- Native Android PDF Save / Share via Capacitor ---
+        async function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const todayStr = new Date().toLocaleDateString('en-GB');
+            const fileName = `Chanthiran_Report_${todayStr.replace(/\//g, '-')}.pdf`;
+
+            doc.setFontSize(18);
+            doc.text("CHANTHIRAN TRACKER REPORT", 14, 20);
+            doc.setFontSize(10);
+            doc.text(`Generated on: ${todayStr}`, 14, 28);
+
+            doc.setFontSize(14);
+            doc.text("1. Annual Leave Entries", 14, 40);
+            const leaveTable = leisureData.map(l => [formatDateRange(l.start, l.end), l.totalDays, l.reason]);
+            doc.autoTable({ head: [['Dates', 'Days', 'Reason']], body: leaveTable, startY: 45 });
+
+            let nextY = doc.lastAutoTable.finalY + 15;
+            doc.text("2. Events & Notes", 14, nextY);
+            const notesTable = noteData.map(n => [formatBritishShort(n.date), n.text]);
+            doc.autoTable({ head: [['Date', 'Note']], body: notesTable, startY: nextY + 5 });
+
+            nextY = doc.lastAutoTable.finalY + 15;
+            if (nextY > 250) { doc.addPage(); nextY = 20; }
+            doc.text("3. To-Do Tasks", 14, nextY);
+            const todoTable = todoData.sort((a,b) => a.date.localeCompare(b.date)).map(t => [formatBritishShort(t.date), t.time || '--:--', t.text]);
+            doc.autoTable({ head: [['Date', 'Time', 'Task']], body: todoTable, startY: nextY + 5 });
+
+            if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem) {
+                try {
+                    const { Filesystem, Share } = window.Capacitor.Plugins;
+                    const base64Data = doc.output('datauristring').split(',')[1];
+                    
+                    const savedFile = await Filesystem.writeFile({
+                        path: fileName,
+                        data: base64Data,
+                        directory: 'CACHE'
+                    });
+
+                    if (Share) {
+                        await Share.share({
+                            title: fileName,
+                            url: savedFile.uri,
+                            dialogTitle: 'Save or Share PDF Report'
+                        });
+                    } else {
+                        alert("PDF saved to app cache: " + savedFile.uri);
+                    }
+                } catch (err) {
+                    alert("PDF Error: " + err.message);
+                }
+            } else {
+                doc.save(fileName);
+            }
+        }
+
+        function formatBritishShort(isoStr) { if (!isoStr) return ""; const d = new Date(isoStr); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; }
+
+        function renderMonth(y, m, container) {
+            const first = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate(), todayISO = today.toLocaleDateString('en-CA');
+            if (container.id === 'leisureCalendar') document.getElementById('monthYear').textContent = new Date(y, m).toLocaleDateString('en-GB', {month:'short', year:'numeric'});
+            let html = ['S','M','T','W','T','F','S'].map(d => `<div class="day-label">${d}</div>`).join('');
+            for (let i = 0; i < first; i++) html += `<div></div>`;
+            for (let d = 1; d <= last; d++) {
+                const iso = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`, h = holidayMap[iso], isT = iso === todayISO, isPast = iso < todayISO;
+                const leaves = leisureData.filter(l => iso >= l.start && iso <= l.end).map(l => `<div class="entry ${isPast?'expired-grey':''}" style="background:#1e293b;" onclick="event.stopPropagation(); editLeaveDirect(${leisureData.indexOf(l)})">${l.reason}</div>`).join('');
+                const notes = noteData.filter(n => n.date === iso).map(n => `<div class="entry ${isPast?'expired-grey':''}" style="background:#78350f; border-left:2px solid #f59e0b;" onclick="event.stopPropagation(); editNoteDirect(${noteData.indexOf(n)})">${n.text || '(Empty)'}</div>`).join('');
+                const hasTodo = todoData.some(t => t.date === iso);
+                html += `<div class="cal-cell" onclick="addNewNoteDirect('${iso}')" style="${isT?'border:2px solid var(--accent);':''}">
+                            <div class="day-num" onclick="event.stopPropagation(); openTodoModal('${iso}')">
+                                <span>${d}${hasTodo ? '<span class="todo-star">⭐</span>' : ''}</span>
+                                ${h?`<span style="color:#ef4444; font-size:7px;">🇲🇾 ${h}</span>`:''}
+                            </div>${leaves}${notes}</div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function openTodoModal(iso) { activeTodoDate = iso; document.getElementById('todoDateTitle').textContent = "To-Do: " + formatBritishShort(iso); renderTodoList(); document.getElementById('todoModal').style.display = 'flex'; }
+        function renderTodoList() {
+            const container = document.getElementById('todoListContainer'), dayTasks = todoData.filter(t => t.date === activeTodoDate).sort((a,b) => (a.time || '23:59').localeCompare(b.time || '23:59'));
+            container.innerHTML = dayTasks.length ? '' : '<p style="text-align:center;color:#94a3b8;font-size:12px;">Empty.</p>';
+            dayTasks.forEach(task => {
+                const div = document.createElement('div'); div.className = 'todo-item';
+                div.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><b>${task.text}</b><div style="display:flex;gap:12px;"><span onclick="editTodo(${todoData.indexOf(task)})" style="cursor:pointer;">✎</span><span onclick="delTodo(${todoData.indexOf(task)})" style="color:#ef4444;cursor:pointer;">✕</span></div></div><div>🕒 ${task.time || ''}</div>`;
+                container.appendChild(div);
+            });
+        }
+
+        function saveTodoFromModal() {
+            const input = document.getElementById('todo_inner_input'), h = document.getElementById('clock_h').value, m = document.getElementById('clock_m').value;
+            if (input.value.trim()) { todoData.push({ date: activeTodoDate, text: input.value.trim(), time: `${h}:${m}` }); input.value = ""; refresh(); renderTodoList(); saveToDB(); }
+        }
+
+        // --- Timezone-Safe Annual Leave Calculation (Omits Weekends & Public Holidays) ---
+        function logLeisure() {
+            const s = document.getElementById('start_input').value, e = document.getElementById('end_input').value, r = document.getElementById('reason_input').value || 'Leave';
+            if (!s || !e) return;
+            let q = 0, t = 0, cur = new Date(s + 'T00:00:00'), end = new Date(e + 'T00:00:00');
+            while (cur <= end) { 
+                const iso = cur.toLocaleDateString('en-CA');
+                if (cur.getDay() !== 0 && cur.getDay() !== 6 && !holidayMap[iso]) q++; 
+                t++; 
+                cur.setDate(cur.getDate() + 1); 
+            }
+            leisureData.push({ start: s, end: e, reason: r, quotaDays: q, totalDays: t }); 
+            refresh(); 
+            saveToDB();
+        }
+
+        function renderHistory() {
+            const todayISO = today.toLocaleDateString('en-CA');
+            const items = [...leisureData.map((l, i) => ({ ...l, type: 'leave', oid: i })), ...noteData.map((n, i) => ({ start: n.date, end: n.date, reason: n.text || '(Empty Note)', totalDays: '-', type: 'note', oid: i }))].sort((a,b) => new Date(a.start) - new Date(b.start));
+            const tbody = document.getElementById('historyBody');
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#94a3b8; padding:16px;">No entries logged yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = items.map(item => {
+                const isPast = (item.end || item.start) < todayISO;
+                return `<tr class="${isPast ? 'finished-row' : ''}">
+                            <td>${formatDateRange(item.start, item.end)}</td>
+                            <td>${item.totalDays}</td>
+                            <td><b>${item.reason}</b></td>
+                            <td style="text-align:right">
+                                <div class="action-icons">
+                                    <span onclick="${item.type==='leave'?'editLeaveDirect':'editNoteDirect'}(${item.oid})" style="cursor:pointer; padding:2px 4px;">✎</span>
+                                    <span onclick="${item.type==='leave'?'delLeave':'delNote'}(${item.oid})" style="cursor:pointer; color:#ef4444; padding:2px 4px;">✕</span>
+                                </div>
+                            </td>
+                        </tr>`;
+            }).join('');
+        }
+
+        function editTotalLeave() {
+            openCustomPrompt("Edit Total Annual Leave:", totalAllowance, (val) => {
+                const num = parseFloat(val);
+                if (!isNaN(num) && num >= 0) {
+                    totalAllowance = num;
+                    saveToDB();
+                    showSummary();
+                }
+            });
+        }
+
+        function showSummary() {
+            const todayISO = today.toLocaleDateString('en-CA');
+            const futureHolidays = Object.keys(holidayMap).filter(d => d >= todayISO).sort();
+            let nextD = futureHolidays[0], diff = nextD ? Math.round((new Date(nextD + 'T00:00:00') - today) / (1000 * 60 * 60 * 24)) : 0;
+
+            // Group unrecorded / special leave by reason keywords (MC, CG, CTR)
+            // and exclude them from Annual Leave Used
+            const unrecordedCounts = {};
+            const matchMap = [
+                { key: 'MC', regex: /\b(mc|medical|sick)\b/i },
+                { key: 'CG', regex: /\b(cg|cuti gantian|gantian)\b/i },
+                { key: 'CTR', regex: /\b(ctr|cuti tanpa rekod|cuti tanpa record|tanpa rekod|tanpa record)\b/i }
+            ];
+
+            let usedQuota = 0;
+            leisureData.forEach(item => {
+                const reasonText = (item.reason || '').trim();
+                const days = parseFloat(item.quotaDays) || parseFloat(item.totalDays) || 0;
+                const matched = matchMap.find(m => m.regex.test(reasonText));
+                if (matched) {
+                    unrecordedCounts[matched.key] = (unrecordedCounts[matched.key] || 0) + days;
+                } else {
+                    usedQuota += (parseFloat(item.quotaDays) || 0);
+                }
+            });
+
+            const balanceLeave = totalAllowance - usedQuota;
+
+            let unrecordedHtml = '';
+            const unrecKeys = Object.keys(unrecordedCounts);
+            if (unrecKeys.length > 0) {
+                const badges = unrecKeys.map(k => 
+                    `<div style="flex:1; min-width:65px; background:#fff; padding:6px 8px; border-radius:8px; border:1px solid #fde68a; text-align:center;">
+                        <div style="font-size:10px; font-weight:800; color:#92400e;">${k}</div>
+                        <div style="font-size:15px; font-weight:900; color:#b45309;">${unrecordedCounts[k]}</div>
+                    </div>`
+                ).join('');
+                unrecordedHtml = `<div style="background:#fffbeb; padding:10px 12px; border-radius:12px; margin-bottom:4px; border-left:5px solid #f59e0b;">
+                                    <div style="font-size:9px; font-weight:800; color:#b45309; text-transform:uppercase; margin-bottom:6px; letter-spacing:0.3px;">Other Leave Used (No Limit)</div>
+                                    <div style="display:flex; flex-wrap:wrap; gap:6px;">${badges}</div>
+                                  </div>`;
+            }
+
+            // Fixed / Sticky top cards (Red + Blue + Optional Amber)
+            let stickyHtml = `<div style="position:sticky; top:0; background:#fff; padding-bottom:6px; z-index:2;">
+                                <div style="background:#fff1f2; padding:15px; border-radius:12px; margin-bottom:10px; border-left:5px solid #ef4444; display:flex; justify-content:space-between; align-items:center;">
+                                    <div><div style="font-size:10px; font-weight:800; color:#ef4444;">NEXT HOLIDAY</div><div style="font-size:16px; font-weight:800;">🇲🇾 ${nextD ? holidayMap[nextD] : 'None'}</div><div style="font-size:12px; color:#64748b;">${nextD ? formatBritishShort(nextD) : '-'}</div></div>
+                                    <div style="text-align:right;"><div style="font-size:24px; font-weight:900; color:#ef4444;">${diff}</div><div style="font-size:10px; color:#94a3b8;">DAYS LEFT</div></div>
+                                </div>
+                                <div style="background:#eff6ff; padding:12px 14px; border-radius:12px; margin-bottom:8px; border-left:5px solid #6366f1; display:flex; justify-content:space-between; text-align:center; gap:8px;">
+                                    <div style="flex:1; cursor:pointer;" onclick="editTotalLeave()" title="Tap to edit">
+                                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Total Leave ✎</div>
+                                        <div style="font-size:18px; font-weight:900; color:#6366f1;">${totalAllowance}</div>
+                                    </div>
+                                    <div style="flex:1; border-left:1px solid #cbd5e1; border-right:1px solid #cbd5e1;">
+                                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Annual Used</div>
+                                        <div style="font-size:18px; font-weight:900; color:#ef4444;">${usedQuota}</div>
+                                    </div>
+                                    <div style="flex:1;">
+                                        <div style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">Balance</div>
+                                        <div style="font-size:18px; font-weight:900; color:#10b981;">${balanceLeave}</div>
+                                    </div>
+                                </div>
+                                ${unrecordedHtml}
+                              </div>`;
+
+            // Scrollable list of leave entries underneath
+            let listHtml = '';
+            leisureData.forEach(item => {
+                listHtml += `<div style="padding:10px 0; border-bottom:1px solid #f1f5f9; font-size:14px; color:#1e293b;">
+                                ${formatDateRange(item.start, item.end)}: <b>${item.reason}</b> (${item.totalDays}d)
+                             </div>`;
+            });
+
+            document.getElementById('summaryBody').innerHTML = stickyHtml + 
+                `<div style="max-height:200px; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-right:4px;">
+                    ${listHtml || '<p style="text-align:center; color:#94a3b8; font-size:13px;">No leave logged yet.</p>'}
+                 </div>`;
+            document.getElementById('summaryModal').style.display = 'flex';
+        }
+
+        // --- Add / Edit / Delete Handlers ---
+        function addNewNoteDirect(iso) { 
+            openCustomPrompt(`Quick Note (${formatBritishShort(iso)}):`, "", (m) => {
+                if (m && m.trim()) { noteData.push({date:iso, text:m.trim()}); refresh(); saveToDB(); }
+            });
+        }
+        function editNoteDirect(i) { 
+            openCustomPrompt(
+                "Edit Quick Note:", 
+                noteData[i].text, 
+                (n) => { if (n !== null && n.trim() !== "") { noteData[i].text = n.trim(); refresh(); saveToDB(); } },
+                () => { noteData.splice(i, 1); refresh(); saveToDB(); }
+            );
+        }
+        function editLeaveDirect(i) { 
+            openCustomPrompt(
+                "Edit Leave Reason:", 
+                leisureData[i].reason, 
+                (r) => { if (r !== null && r.trim() !== "") { leisureData[i].reason = r.trim(); refresh(); saveToDB(); } },
+                () => { leisureData.splice(i, 1); refresh(); saveToDB(); }
+            );
+        }
+        function editTodo(i) { 
+            openCustomPrompt(
+                "Edit Task:", 
+                todoData[i].text, 
+                (t) => { if (t !== null && t.trim() !== "") { todoData[i].text = t.trim(); renderTodoList(); refresh(); saveToDB(); } },
+                () => { todoData.splice(i, 1); renderTodoList(); refresh(); saveToDB(); }
+            );
+        }
+        function delNote(i) { 
+            openCustomConfirm("Delete Note", `Delete "${noteData[i].text || 'this note'}"?`, () => {
+                noteData.splice(i, 1); refresh(); saveToDB();
+            });
+        }
+        function delLeave(i) { 
+            openCustomConfirm("Delete Leave", `Delete "${leisureData[i].reason}"?`, () => {
+                leisureData.splice(i, 1); refresh(); saveToDB();
+            });
+        }
+        function delTodo(i) { 
+            openCustomConfirm("Delete Task", `Delete "${todoData[i].text}"?`, () => {
+                todoData.splice(i, 1); refresh(); renderTodoList(); saveToDB();
+            });
+        }
+
+        function closeSummary() { document.getElementById('summaryModal').style.display = 'none'; }
+        function openYearMaster() { const overlay = document.getElementById('fullPageOverlay'), grid = document.getElementById('yearMasterGrid'); grid.innerHTML = ''; for (let m = 0; m < 12; m++) { const card = document.createElement('div'); card.className = 'glass-card'; card.innerHTML = `<div style="font-weight:800;font-size:13px;margin-bottom:6px;">${new Date(2027,m).toLocaleDateString('en-GB',{month:'long'})}</div><div id="m-grid-${m}" style="display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:#eee;"></div>`; grid.appendChild(card); renderMonth(2027, m, card.querySelector(`#m-grid-${m}`)); } overlay.style.display = 'flex'; }
+        function closeFullPage() { document.getElementById('fullPageOverlay').style.display = 'none'; }
+        function closeTodo() { document.getElementById('todoModal').style.display = 'none'; activeTodoDate = null; }
+        function adjustZoom(d) { zoomLevel = Math.max(0.5, Math.min(2, zoomLevel + d)); document.documentElement.style.setProperty('--zoom-level', zoomLevel); document.getElementById('zoomText').textContent = Math.round(zoomLevel * 100) + '%'; }
+        function resetZoom() { zoomLevel = 1.0; document.documentElement.style.setProperty('--zoom-level', 1); document.getElementById('zoomText').textContent = '100%'; }
+        function changeMonth(d) { curDate.setMonth(curDate.getMonth() + d); refresh(); }
+        
+        document.getElementById('saveDataButton').onclick = () => { saveToDB(); const btn = document.getElementById('saveDataButton'); btn.textContent = "Saved"; setTimeout(() => btn.textContent = "Save", 1500); };
+        init();
+    </script>
+</body>
+</html>
