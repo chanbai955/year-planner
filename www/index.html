@@ -787,9 +787,9 @@
             // and exclude them from Annual Leave Used
             const unrecordedCounts = {};
             const matchMap = [
-                { key: 'MC', regex: /\b(mc|medical|sick)\b/i },
-                { key: 'CG', regex: /\b(cg|cuti gantian|gantian)\b/i },
-                { key: 'CTR', regex: /\b(ctr|cuti tanpa rekod|cuti tanpa record|tanpa rekod|tanpa record)\b/i }
+                { key: 'MC', regex: /\b(mc|medical|sick|cuti sakit)\b/i },
+                { key: 'CG', regex: /\b(cg|cuti gantian|gantian|off day)\b/i },
+                { key: 'CTR', regex: /\b(ctr|cuti tanpa rekod|cuti tanpa record|tanpa rekod|tanpa record|off record)\b/i }
             ];
 
             let usedQuota = 0;
