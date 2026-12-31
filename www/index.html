@@ -563,7 +563,7 @@
             let idx = 0;
             const showEvent = () => {
                 txtEl.textContent = sameDayEvents[idx].label;
-                cdEl.textContent = sameDayEvents.length > 1 ? `${badgeText} (${idx + 1}/${sameDayEvents.length})` : badgeText;
+                cdEl.textContent = sameDayEvents.length > 1 ? `${idx + 1}/${sameDayEvents.length}` : badgeText;
                 cdEl.style.display = "inline-block";
                 txtEl.classList.remove('fade-out');
                 cdEl.classList.remove('fade-out');
