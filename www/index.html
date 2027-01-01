@@ -510,28 +510,30 @@
         // --- Coming Event Reminder (Cycles through ALL events on the next upcoming date) ---
         function updateComingEventTicker() {
             const todayISO = today.toLocaleDateString('en-CA');
+            const dLabel = (d) => (d === todayISO ? 'TODAY' : formatBritishShort(d));
             let list = [];
 
             leisureData.forEach(l => {
                 const checkDate = l.end || l.start;
                 if (checkDate >= todayISO) {
                     const targetDate = l.start >= todayISO ? l.start : todayISO;
-                    list.push({ date: targetDate, label: `${formatDateRange(l.start, l.end)}: 📝 ${l.reason}` });
+                    const rangeLabel = (l.start <= todayISO && l.end >= todayISO) ? 'TODAY' : formatDateRange(l.start, l.end);
+                    list.push({ date: targetDate, label: `${rangeLabel}: 📝 ${l.reason}` });
                 }
             });
             noteData.forEach(n => {
                 if (n.date >= todayISO) {
-                    list.push({ date: n.date, label: `${formatBritishShort(n.date)}: 📝 ${n.text}` });
+                    list.push({ date: n.date, label: `${dLabel(n.date)}: 📝 ${n.text}` });
                 }
             });
             todoData.forEach(t => {
                 if (t.date >= todayISO) {
-                    list.push({ date: t.date, label: `${formatBritishShort(t.date)}: ✅ ${t.text}` });
+                    list.push({ date: t.date, label: `${dLabel(t.date)}: ✅ ${t.text}` });
                 }
             });
             Object.entries(holidayMap).forEach(([date, name]) => {
                 if (date >= todayISO) {
-                    list.push({ date, label: `${formatBritishShort(date)}: 🇲🇾 ${name}` });
+                    list.push({ date, label: `${dLabel(date)}: 🇲🇾 ${name}` });
                 }
             });
 
